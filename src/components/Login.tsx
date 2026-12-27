@@ -7,6 +7,7 @@ import {
 } from '../lib/supabase'
 import { hasLocalPin, pinLockRemainingMs, setLocalPin, verifyLocalPin } from '../lib/localAdmin'
 import Icon from './Icon'
+import { BackButton } from './ui'
 import { farmDisplayName, ownerDisplayName } from '../lib/format'
 const ProfileMenu = lazy(() => import('./ProfileMenu'))
 
@@ -208,14 +209,9 @@ function AuthShell({ title, sub, children }: { title: string; sub: string; child
   return (
     <div className="dark-panel relative min-h-dvh overflow-hidden">
       <div className="pattern-dots pointer-events-none absolute inset-0 opacity-20" />
-      <header className="relative z-10 mx-auto flex max-w-6xl items-center gap-2 px-4 py-4 sm:gap-3 sm:px-6">
-        <a href="#/" aria-label={t(lang, 'backHome')} title={t(lang, 'backHome')}
-          className="group grid h-11 w-11 shrink-0 place-items-center rounded-full transition active:scale-95">
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white ring-1 ring-white/25 backdrop-blur transition group-hover:bg-white/20 group-hover:ring-honey-400/60">
-            <Icon name="arrowLeft" size={18} />
-          </span>
-        </a>
-        <a href="#/" className="flex min-w-0 items-center gap-2.5 text-white">
+      <header className="relative z-10 border-b border-white/10 bg-brand-950/40 backdrop-blur-xl">
+        <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center gap-2 px-4 py-2 sm:gap-3 sm:px-6 lg:h-16 lg:flex-nowrap lg:py-0">
+        <a href="#/" className="flex min-w-0 items-center gap-2.5 text-white" aria-label={t(lang, 'home')}>
           <span className="grad-border grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-honey-300 via-honey-400 to-honey-600 text-brand-950 shadow-lg">
             <Icon name="sprout" size={22} />
           </span>
@@ -228,9 +224,13 @@ function AuthShell({ title, sub, children }: { title: string; sub: string; child
           <LangToggle dark />
           <Suspense fallback={<span className="h-11 w-11 shrink-0 rounded-full bg-white/10 ring-1 ring-white/20" aria-hidden="true" />}><ProfileMenu dark /></Suspense>
         </div>
+        </div>
+        <div className="h-[3px] bg-gradient-to-r from-honey-400 via-brand-600 to-transparent" aria-hidden="true" />
       </header>
       <main className="relative z-10 mx-auto grid max-w-6xl items-center gap-6 px-4 pb-12 pt-4 sm:px-6 sm:pb-16 sm:pt-6 lg:grid-cols-[1.05fr_.95fr] lg:gap-8 lg:pt-12">
         <div className="rise text-white">
+          {/* Back lives inside the page content, not in the header */}
+          <div className="mb-4 -ml-1"><BackButton dark fallback="#/" /></div>
           <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-extrabold text-honey-300 ring-1 ring-white/20">
             <Icon name="shield" size={14} /> {t(lang, 'appTag')}
           </p>

@@ -149,20 +149,9 @@ function Shell() {
     if (window.location.hash === target) { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }) }
     else window.location.hash = target // pushes history -> Back returns here
   }
-  /* Back pill: previous page in history; from dashboard, back to home.
-     Deep-link with no internal history falls back to dashboard/home. */
-  const goBack = () => {
-    if (page !== 'dashboard') {
-      if (window.history.length > 1) window.history.back()
-      else go('dashboard')
-      // If back landed outside the panel (deep link), recover to dashboard.
-      window.setTimeout(() => {
-        if (parseRoute().route !== 'app') window.location.hash = '#/app'
-      }, 350)
-    } else {
-      window.location.hash = '#/'
-    }
-  }
+  /* No back button in the header — each sub-page carries its own small
+     back button next to its title (PageHeader). Browser/phone Back
+     walks the hash history; modal layers close first (backStack). */
   useBackLayer(menuOpen, () => setMenuOpen(false))
 
   /* ⌘K / Ctrl+K opens the command-palette search. */
@@ -202,6 +191,12 @@ function Shell() {
 
   const isInvestor = role !== 'admin'
   const def = ENTITY_META.find((e) => e.key === page)
+  const pageLabel = def
+    ? (lang === 'bn' ? def.bn : def.en)
+    : page === 'investor' ? t(lang, 'investorPanel')
+    : page === 'reports' ? t(lang, 'reports')
+    : page === 'settings' ? t(lang, 'settings')
+    : t(lang, 'dashboard')
 
   const navItem = (key: string, icon: string, label: string, badge?: number) => (
     <button key={key} onClick={() => go(key)} aria-current={page === key ? 'page' : undefined}
@@ -318,35 +313,42 @@ function Shell() {
         </div>
       )}
 
-      <header className="no-print sticky top-0 z-30 border-b border-brand-900/[.07] bg-cream/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
-          <button onClick={goBack} aria-label={t(lang, 'backLabel')} title={t(lang, 'backLabel')}
-            className="group grid h-11 w-11 shrink-0 place-items-center rounded-full transition active:scale-95">
-            <span className="grid h-10 w-10 place-items-center rounded-full bg-white text-brand-700 shadow-sm ring-1 ring-brand-900/10 transition group-hover:text-brand-800 group-hover:ring-brand-600/40">
-              <Icon name="arrowLeft" size={18} />
-            </span>
-          </button>
-          <button className="icon-btn !h-11 !w-11 rounded-2xl bg-white/80 shadow-sm ring-1 ring-brand-900/10 lg:hidden" aria-label={t(lang, 'menu')} onClick={() => setMenuOpen(true)}>
+      <header className="no-print sticky top-0 z-30 bg-cream/90 shadow-[0_12px_32px_-20px_rgba(154,52,18,.45)] backdrop-blur-xl">
+        <div className="h-[3px] bg-gradient-to-r from-honey-400 via-brand-600 to-brand-950" aria-hidden="true" />
+        <div className="mx-auto flex min-h-16 max-w-[1440px] flex-wrap items-center gap-2 border-b py-2 lg:h-16 lg:flex-nowrap lg:py-0 border-brand-900/[.07] px-3 sm:gap-3 sm:px-6">
+          <button className="icon-btn !h-11 !w-11 shrink-0 rounded-2xl bg-white/80 shadow-sm ring-1 ring-brand-900/10 lg:hidden" aria-label={t(lang, 'menu')} onClick={() => setMenuOpen(true)}>
             <Icon name="menu" size={22} />
           </button>
-          <div className="flex min-w-0 items-center gap-2.5 lg:hidden">
+          {/* Mobile brand / desktop page context */}
+          <a href="#/" className="flex min-w-0 items-center gap-2.5 lg:hidden" aria-label={t(lang, 'home')}>
             <LogoMark size={38} />
-            <span className="font-display max-w-[9rem] truncate text-base font-black text-brand-950 min-[420px]:max-w-none">{farmDisplayName(state.settings.farmName)}</span>
+            <span className="min-w-0">
+              <span className="font-display block max-w-[8.5rem] truncate text-[15px] font-black leading-tight text-brand-950 min-[420px]:max-w-none">{farmDisplayName(state.settings.farmName)}</span>
+              <span className="hidden truncate text-[10.5px] font-bold text-stone-500 min-[420px]:block">{t(lang, 'tagline')}</span>
+            </span>
+          </a>
+          <div className="hidden min-w-0 lg:block" aria-label="Breadcrumb">
+            <p className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.14em] text-stone-400">
+              {farmDisplayName(state.settings.farmName)}
+              <Icon name="chevronRight" size={12} className="text-brand-500" />
+              <span className="text-brand-700">{pageLabel}</span>
+            </p>
+            <p className="font-display truncate text-lg font-black leading-tight text-brand-950">{pageLabel}</p>
           </div>
 
-          <div className="ml-auto hidden min-w-0 flex-1 justify-end sm:flex">
+          <div className="ml-auto hidden min-w-0 flex-1 justify-end md:flex">
             <SearchTrigger onOpen={() => setPaletteOpen(true)} />
           </div>
 
-          <span className={`hidden items-center gap-2 rounded-full px-3 py-1.5 text-[11px] font-extrabold ring-1 lg:inline-flex ${supabaseConfigured ? 'bg-success/10 text-success ring-success/30' : 'bg-amber-50 text-amber-800 ring-amber-200'}`}>
+          <span className={`hidden h-8 shrink-0 items-center gap-2 rounded-full px-3 text-[11px] font-extrabold ring-1 xl:inline-flex ${supabaseConfigured ? 'bg-success/10 text-success ring-success/30' : 'bg-amber-50 text-amber-800 ring-amber-200'}`}>
             <span className={`h-2 w-2 rounded-full ${supabaseConfigured ? 'live-dot bg-honey-500' : 'bg-amber-500'}`} />
             {supabaseConfigured ? t(lang, 'supabaseOn') : t(lang, 'localMode')}
           </span>
 
-          <span className="ml-auto sm:hidden">
+          <span className="ml-auto shrink-0 md:hidden">
             <SearchTrigger compact onOpen={() => setPaletteOpen(true)} />
           </span>
-          <div className="flex rounded-full bg-brand-950/[.06] p-1 text-[13px] font-extrabold ring-1 ring-brand-900/10 sm:text-sm" role="group" aria-label={t(lang, 'language')}>
+          <div className="flex shrink-0 rounded-full bg-brand-950/[.06] p-1 text-[13px] font-extrabold ring-1 ring-brand-900/10 sm:text-sm" role="group" aria-label={t(lang, 'language')}>
             {(['bn', 'en'] as const).map((l) => (
               <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l}
                 className={`min-h-9 rounded-full px-2.5 transition active:scale-95 sm:px-3.5 ${lang === l ? 'bg-gradient-to-b from-brand-700 to-brand-950 text-white shadow' : 'text-brand-800 hover:bg-white/70'}`}>

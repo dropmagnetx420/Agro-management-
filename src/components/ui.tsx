@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Icon from './Icon'
 import { useBackLayer } from '../lib/backStack'
+import { useStore } from '../lib/store'
+import { t } from '../lib/i18n'
 
 /* ---------------- CountUp ---------------- */
 export function CountUp({ value, format, duration = 1100 }: {
@@ -110,13 +112,47 @@ export function Avatar({ name, size = 38 }: { name: string; size?: number }) {
   )
 }
 
+/* ---------------- Back button (inside the page, never in header) ----------------
+   Small icon-only circle at the top of each sub-page, next to its title.
+   Returns to the previous page in history; deep-link with no internal
+   history falls back to the panel dashboard (or home on auth pages).
+   Browser/phone Back keeps working via the hash history stack. */
+export function BackButton({ dark = false, fallback = '#/app' }: { dark?: boolean; fallback?: string }) {
+  const { lang } = useStore()
+  const goBack = () => {
+    if (window.history.length > 1) {
+      window.history.back()
+      // Deep link: if back left the app entirely, recover to fallback.
+      window.setTimeout(() => {
+        const h = window.location.hash
+        if (fallback === '#/app' && !h.startsWith('#/app')) window.location.hash = fallback
+      }, 350)
+    } else {
+      window.location.hash = fallback
+    }
+  }
+  return (
+    <button onClick={goBack} aria-label={t(lang, 'backLabel')} title={t(lang, 'backLabel')}
+      className="group grid h-11 w-11 shrink-0 place-items-center rounded-full transition active:scale-90">
+      <span className={`grid h-10 w-10 place-items-center rounded-full shadow-sm ring-1 transition ${
+        dark
+          ? 'bg-white/10 text-white ring-white/25 backdrop-blur group-hover:bg-white/20 group-hover:ring-honey-400/60'
+          : 'bg-white text-brand-700 ring-brand-900/10 group-hover:text-brand-800 group-hover:ring-brand-600/40'
+      }`}>
+        <Icon name="arrowLeft" size={18} />
+      </span>
+    </button>
+  )
+}
+
 /* ---------------- Page header ---------------- */
-export function PageHeader({ icon, title, sub, children }: {
-  icon: string; title: string; sub?: ReactNode; children?: ReactNode
+export function PageHeader({ icon, title, sub, children, back = true }: {
+  icon: string; title: string; sub?: ReactNode; children?: ReactNode; back?: boolean
 }) {
   return (
     <header className="rise mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div className="flex items-center gap-4">
+      <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+        {back && <BackButton />}
         <span className="grad-border grid h-14 w-14 shrink-0 place-items-center rounded-[1.15rem] bg-gradient-to-br from-brand-700 via-brand-900 to-brand-950 text-honey-400 shadow-lg shadow-brand-900/30">
           <Icon name={icon} size={26} />
         </span>

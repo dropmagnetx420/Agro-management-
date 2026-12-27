@@ -60,24 +60,25 @@ export default function Home() {
   return (
     <div className="min-h-dvh">
       {/* Header — profile option at the top-right for everyone */}
-      <header className="no-print sticky top-0 z-40 border-b border-brand-900/[.07] bg-cream/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
-          <a href="#/" className="flex min-w-0 flex-1 items-center gap-2.5 sm:flex-none">
+      <header className="no-print sticky top-0 z-40 bg-cream/90 shadow-[0_12px_32px_-20px_rgba(154,52,18,.45)] backdrop-blur-xl">
+        <div className="h-[3px] bg-gradient-to-r from-honey-400 via-brand-600 to-brand-950" aria-hidden="true" />
+        <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center gap-x-2 gap-y-2 border-b py-2 lg:h-16 lg:flex-nowrap lg:py-0 border-brand-900/[.07] px-3 sm:gap-3 sm:px-6">
+          <a href="#/" className="flex min-w-0 items-center gap-2.5" aria-label={t(lang, 'home')}>
             <span className="grad-border grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-honey-300 via-honey-400 to-honey-600 text-brand-950 shadow-lg shadow-honey-600/30">
               <Icon name="sprout" size={24} />
             </span>
             <span className="min-w-0">
-              <span className="font-display block truncate text-[1.05rem] font-black leading-tight text-brand-950 min-[400px]:text-lg">{farmDisplayName(profile.farmName)}</span>
+              <span className="font-display block max-w-[7.5rem] truncate text-[1.05rem] font-black leading-tight text-brand-950 min-[420px]:max-w-none min-[420px]:text-lg">{farmDisplayName(profile.farmName)}</span>
               <span className="hidden truncate text-[11px] font-bold text-stone-500 min-[420px]:block">{t(lang, 'tagline')}</span>
             </span>
           </a>
-          <nav className="ml-6 hidden items-center gap-5 text-sm font-extrabold text-brand-900 lg:flex" aria-label="Main">
-            <a href="#/" className="hover:text-brand-600">{t(lang, 'home')}</a>
-            <a href="#farm-stats" onClick={(e) => { e.preventDefault(); document.getElementById('farm-stats')?.scrollIntoView({ behavior: 'smooth' }) }} className="hover:text-brand-600">{t(lang, 'liveStats')}</a>
-            <a href="#farm-about" onClick={(e) => { e.preventDefault(); document.getElementById('farm-about')?.scrollIntoView({ behavior: 'smooth' }) }} className="hover:text-brand-600">{t(lang, 'aboutFarm')}</a>
-            <a href="https://bishwasagro.com" target="_blank" rel="noreferrer" className="hover:text-brand-600">bishwasagro.com</a>
+          <nav className="ml-4 hidden items-center gap-1 text-sm font-extrabold text-brand-900 lg:flex" aria-label="Main">
+            <a href="#/" className="rounded-full px-3.5 py-2 transition hover:bg-brand-600/10 hover:text-brand-700">{t(lang, 'home')}</a>
+            <a href="#farm-stats" onClick={(e) => { e.preventDefault(); document.getElementById('farm-stats')?.scrollIntoView({ behavior: 'smooth' }) }} className="rounded-full px-3.5 py-2 transition hover:bg-brand-600/10 hover:text-brand-700">{t(lang, 'liveStats')}</a>
+            <a href="#farm-about" onClick={(e) => { e.preventDefault(); document.getElementById('farm-about')?.scrollIntoView({ behavior: 'smooth' }) }} className="rounded-full px-3.5 py-2 transition hover:bg-brand-600/10 hover:text-brand-700">{t(lang, 'aboutFarm')}</a>
+            <a href="https://bishwasagro.com" target="_blank" rel="noreferrer" className="rounded-full px-3.5 py-2 transition hover:bg-brand-600/10 hover:text-brand-700">bishwasagro.com</a>
           </nav>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
             <span className="hidden xl:block"><SearchTrigger onOpen={() => setPaletteOpen(true)} /></span>
             <span className="xl:hidden"><SearchTrigger compact onOpen={() => setPaletteOpen(true)} /></span>
             <div className="flex rounded-full bg-brand-950/[.06] p-1 text-[13px] font-extrabold ring-1 ring-brand-900/10 sm:text-sm" role="group" aria-label={t(lang, 'language')}>
