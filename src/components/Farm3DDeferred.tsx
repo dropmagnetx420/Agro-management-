@@ -39,7 +39,8 @@ export function StaticFarmHero({ className = '', farmName = 'বিশ্বা�
           <div className="mx-auto h-5 w-1.5 bg-[#7a5230]" />
         </div>
       ))}
-      {/* entrance signboard with the farm name */}
+      {/* entrance signboard with the farm name — fixed in one spot,
+          same as the planted board in the 3D scene */}
       <div className="absolute bottom-[7%] left-1/2 -translate-x-1/2 sm:left-auto sm:right-[7%] sm:translate-x-0">
         <div className="rounded-lg bg-[#FAF7F2] px-3 py-1.5 text-center shadow-lg ring-[3px] ring-[#C2410C] sm:px-4 sm:py-2">
           <p className="font-display whitespace-nowrap text-sm font-black leading-tight text-stone-900 sm:text-lg">{farmName}</p>

@@ -271,8 +271,11 @@ export default function Farm3D({ className = '', interactive = true, onReady, fa
 
 
         // ---- Entrance signboard with the farm name (canvas texture) ----
-        // Fixed to the scene (not the rotating farm group) at the front
-        // edge, facing the camera, so the name is always readable.
+        // Planted FIXED in one spot inside the farm (part of the farm
+        // group, like a real signboard at the entrance) — it never
+        // follows or billboards toward the camera. The farm only
+        // sways gently (no full spin, see animate), so the board
+        // stays at the front and the name stays readable.
         try {
           await Promise.race([
             document.fonts?.load('900 120px "Hind Siliguri"'),
@@ -329,9 +332,12 @@ export default function Farm3D({ className = '', interactive = true, onReady, fa
           cap.rotation.x = 0.12
           sign.add(cap)
           sign.scale.setScalar(0.62) // small, standard signboard — readable, never covers the farm
+          // Fixed world spot at the farm entrance (front-right, by the
+          // path), angled toward the default camera. Static from here:
+          // no per-frame updates, no camera tracking.
           sign.position.set(4.4, 0, 12.2)
-          sign.rotation.y = 0.55 // face the camera
-          scene.add(sign)
+          sign.rotation.y = 0.55
+          farm.add(sign)
 
           // ---- Farm name written on the barn (bari) ----
           // Cream board under the barn roof trim, same brand style.
@@ -363,7 +369,8 @@ export default function Farm3D({ className = '', interactive = true, onReady, fa
           }
         }
 
-        // interaction: slow rotation + mouse parallax
+        // interaction: gentle sway + mouse parallax (no full spin, so
+        // the fixed entrance signboard + barn name stay in view)
         let mx = 0, my = 0, tx = 0, ty = 0
         const onMove = (e: PointerEvent) => {
           const rect = mount.getBoundingClientRect()
@@ -403,7 +410,10 @@ export default function Farm3D({ className = '', interactive = true, onReady, fa
           t += dt
           mx += (tx - mx) * 0.045
           my += (ty - my) * 0.045
-          farm.rotation.y = t * 0.045 + mx * 0.22
+          // Gentle sway only (±~13°): the farm rocks slowly around its
+          // front-facing pose instead of spinning, so the fixed
+          // signboard stays planted in view and readable.
+          farm.rotation.y = Math.sin(t * 0.16) * 0.22 + mx * 0.1
           camera.position.set(camDist * 0.68, camDist * 0.48 - my * 1.4, camDist * 0.76)
           camera.lookAt(0, 1.4, 0)
           cows.forEach((c, i) => { c.position.y = Math.abs(Math.sin(t * 1.6 + i * 1.7)) * 0.05 })

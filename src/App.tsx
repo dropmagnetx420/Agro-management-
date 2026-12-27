@@ -382,9 +382,9 @@ function Shell() {
         </Suspense>
       </main>
 
-      <div className="pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-0">
-        <Footer compact />
-      </div>
+      {/* Footer carries its own bottom padding for the mobile nav,
+          so the dark footer runs to the page bottom with no gap. */}
+      <Footer compact />
 
       <nav className="no-print fixed inset-x-3 bottom-3 z-40 lg:hidden" aria-label="Mobile">
         <div className="dark-panel grad-border mx-auto grid max-w-lg rounded-[1.6rem] px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 shadow-2xl shadow-brand-950/50"

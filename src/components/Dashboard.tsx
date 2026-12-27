@@ -315,6 +315,22 @@ export default function Dashboard({ go }: { go: (page: string) => void }) {
         </div>
       </section>
 
+      {/* quick actions — immediately under the 3D hero card.
+          Mobile: 3 columns x 2 rows grid (no horizontal scroll);
+          desktop: 6 columns in one row. Admin sees add-actions,
+          everyone else view-actions (permission logic unchanged). */}
+      <section className="no-print rise grid grid-cols-3 gap-2.5 sm:grid-cols-6 sm:gap-3" aria-label={t(lang, 'quickAdd')}>
+        {quick.map((q) => (
+          <button key={q.page} onClick={() => go(q.page)}
+            className="card card-hover group flex min-h-[5.2rem] flex-col items-center justify-center gap-2 px-2 py-3 text-center active:scale-95">
+            <span className={`grid h-10 w-10 place-items-center rounded-2xl bg-gradient-to-br text-white shadow-lg transition group-hover:scale-110 ${q.tile}`}>
+              <Icon name={q.icon} size={19} />
+            </span>
+            <span className="text-[12.5px] font-extrabold leading-tight text-brand-950">{lang === 'bn' ? q.bn : q.en}</span>
+          </button>
+        ))}
+      </section>
+
       {/* range filter + print */}
       <div className="no-print rise flex items-center gap-2">
         <div className="scrollbar-none -mx-1 flex flex-1 gap-1.5 overflow-x-auto px-1 py-0.5" role="tablist" aria-label={t(lang, 'periodLabel')}>
@@ -699,19 +715,6 @@ export default function Dashboard({ go }: { go: (page: string) => void }) {
             </ul>
           )}
         </article>
-      </section>
-
-      {/* quick actions */}
-      <section className="no-print rise grid grid-cols-3 gap-2.5 sm:grid-cols-6 sm:gap-3" aria-label={t(lang, 'quickAdd')}>
-        {quick.map((q) => (
-          <button key={q.page} onClick={() => go(q.page)}
-            className="card card-hover group flex min-h-[5.2rem] flex-col items-center justify-center gap-2 px-2 py-3 text-center active:scale-95">
-            <span className={`grid h-10 w-10 place-items-center rounded-2xl bg-gradient-to-br text-white shadow-lg transition group-hover:scale-110 ${q.tile}`}>
-              <Icon name={q.icon} size={19} />
-            </span>
-            <span className="text-[12.5px] font-extrabold leading-tight text-brand-950">{lang === 'bn' ? q.bn : q.en}</span>
-          </button>
-        ))}
       </section>
 
       {/* activity + operations */}
