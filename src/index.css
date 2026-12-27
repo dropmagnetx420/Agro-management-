@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
+  --color-forest-50: #f0f7f2;
+  --color-forest-100: #dcefe2;
+  --color-forest-200: #b9dfc7;
+  --color-forest-300: #8cc7a4;
+  --color-forest-400: #57a67d;
+  --color-forest-500: #37875e;
+  --color-forest-600: #276c4a;
+  --color-forest-700: #20573d;
+  --color-forest-800: #1c4632;
+  --color-forest-900: #173a2a;
+  --color-forest-950: #0b2117;
+  --color-harvest-300: #fcd34d;
+  --color-harvest-400: #fbbf24;
+  --color-harvest-500: #f59e0b;
+  --color-harvest-600: #d97706;
+  --color-cream: #faf7f0;
+  --color-ink: #17251d;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-sans);
+  background: #f4f1e8;
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+}
+[lang="bn"] body, .font-bn { font-family: "Hind Siliguri", "Plus Jakarta Sans", sans-serif; }
+
+::selection { background: #fbbf24; color: #173a2a; }
+:focus-visible { outline: 3px solid rgba(245, 158, 11, .55); outline-offset: 2px; border-radius: 6px; }
+
+.card {
+  background: rgba(255,255,255,.92);
+  border: 1px solid rgba(23,58,42,.09);
+  border-radius: 1.15rem;
+  box-shadow: 0 1px 2px rgba(23,58,42,.05), 0 12px 32px -18px rgba(23,58,42,.25);
+}
+.input {
+  width: 100%; min-height: 44px; border-radius: .75rem;
+  border: 1px solid rgba(23,58,42,.18); background: #fff;
+  padding: .55rem .8rem; font-size: .925rem; color: var(--color-ink);
+}
+.input:focus { border-color: #37875e; box-shadow: 0 0 0 3px rgba(55,135,94,.18); outline: none; }
+.label { display: block; font-size: .8rem; font-weight: 600; color: #40534a; margin-bottom: .35rem; }
+.btn {
+  display: inline-flex; align-items: center; gap: .45rem; min-height: 44px;
+  padding: .55rem 1.05rem; border-radius: .8rem; font-weight: 700; font-size: .9rem;
+  transition: transform .15s ease, background .15s ease, box-shadow .15s ease;
+  cursor: pointer; white-space: nowrap;
+}
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: #20573d; color: #fff; box-shadow: 0 10px 20px -10px rgba(32,87,61,.7); }
+.btn-primary:hover { background: #276c4a; }
+.btn-amber { background: #f59e0b; color: #231603; box-shadow: 0 10px 20px -10px rgba(217,119,6,.8); }
+.btn-amber:hover { background: #fbbf24; }
+.btn-ghost { background: #fff; color: #20573d; border: 1px solid rgba(23,58,42,.16); }
+.btn-ghost:hover { background: #f0f7f2; }
+.btn-danger { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 38px; height: 38px; border-radius: .65rem; cursor: pointer;
+  color: #40534a; transition: background .15s ease;
+}
+.icon-btn:hover { background: #f0f7f2; color: #20573d; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise .55s cubic-bezier(.22,.8,.3,1) both; }
+.rise-1 { animation-delay: .06s } .rise-2 { animation-delay: .12s } .rise-3 { animation-delay: .18s }
+
+.scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+.scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(255,255,255,.22); border-radius: 99px; }
+
+table.data { width: 100%; border-collapse: collapse; font-size: .9rem; }
+table.data th {
+  text-align: left; font-size: .72rem; letter-spacing: .04em; text-transform: uppercase;
+  color: #62766b; padding: .7rem .9rem; border-bottom: 1px solid rgba(23,58,42,.1);
+  background: #f7f5ee; white-space: nowrap;
+}
+table.data td { padding: .72rem .9rem; border-bottom: 1px solid rgba(23,58,42,.06); vertical-align: middle; }
+table.data tbody tr:hover { background: #fbfaf5; }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; }
+  .card { box-shadow: none; border-color: #ddd; break-inside: avoid; }
+  main { padding: 0 !important; margin: 0 !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
