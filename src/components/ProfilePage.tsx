@@ -18,7 +18,7 @@ const SearchPalette = lazy(() => import('./SearchPalette'))
 /* Dedicated farm profile page (#/profile). Everyone can view it;
    only the owner/admin can edit (store guard backs this up). */
 export default function ProfilePage() {
-  const { state, lang, role, canEdit, user, updateSettings, logout } = useStore()
+  const { state, lang, canEdit, user, updateSettings, logout, isLoggedIn, authReady } = useStore()
   const s = state.settings
   const toast = useToast()
   const [editing, setEditing] = useState(false)
@@ -52,7 +52,7 @@ export default function ProfilePage() {
      profile fills gaps for public visitors on other devices. */
   const profile: Settings = { ...s, ...(remote?.profile || {}), ...(canEdit ? s : {}) }
   const bnNum = s.bnNumerals
-  const loggedIn = Boolean(role && role !== 'public') || Boolean(user)
+  const loggedIn = isLoggedIn
 
   const statCards = [
     { icon: 'cow', label: t(lang, 'cattleCount'), value: stats.cattle, tile: 'from-brand-500 to-brand-900' },
@@ -100,11 +100,15 @@ export default function ProfilePage() {
           <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
             <SearchTrigger onOpen={() => setPaletteOpen(true)} />
             <LangSwitch />
-            {!loggedIn && (
+            {authReady && (loggedIn ? (
+              <a href="#/app" className="btn btn-primary !min-h-11 !px-3.5 sm:!px-5">
+                <Icon name="chart" size={16} /> {t(lang, 'panel')}
+              </a>
+            ) : (
               <a href="#/login" className="btn btn-primary !min-h-11 !px-3.5 sm:!px-5">
                 <Icon name="user" size={16} /> {t(lang, 'login')}
               </a>
-            )}
+            ))}
             <ProfileButton />
           </div>
         </div>
@@ -182,15 +186,20 @@ export default function ProfilePage() {
                 </a>
               )}
               {loggedIn ? (
-                <button className="btn btn-ghost flex-1 min-[560px]:flex-none"
-                  onClick={() => void logout().then(() => { window.location.hash = '#/' })}>
-                  <Icon name="logout" size={15} /> {t(lang, 'logout')}
-                </button>
-              ) : (
+                <>
+                  <a href="#/app" className="btn btn-ghost flex-1 min-[560px]:flex-none">
+                    <Icon name="chart" size={15} /> {t(lang, 'panel')}
+                  </a>
+                  <button className="btn btn-ghost flex-1 min-[560px]:flex-none"
+                    onClick={() => void logout().then(() => { window.location.hash = '#/' })}>
+                    <Icon name="logout" size={15} /> {t(lang, 'logout')}
+                  </button>
+                </>
+              ) : authReady ? (
                 <a href="#/login" className="btn btn-ghost flex-1 min-[560px]:flex-none">
                   <Icon name="user" size={15} /> {t(lang, 'login')}
                 </a>
-              )}
+              ) : null}
             </div>
           </div>
           {profile.about.trim() && (

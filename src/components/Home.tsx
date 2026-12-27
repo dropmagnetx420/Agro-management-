@@ -19,7 +19,7 @@ import { LangSwitch } from './LangSwitch'
    Counts only, never financial data. In live mode the snapshot comes
    from farm_public_stats (anon-readable); otherwise local records. */
 export default function Home() {
-  const { state, lang, role, enterPublic } = useStore()
+  const { state, lang, role, enterPublic, isLoggedIn, authReady } = useStore()
   const s = state.settings
   const bnNum = s.bnNumerals
   const local = useMemo(
@@ -94,9 +94,15 @@ export default function Home() {
           <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
             <SearchTrigger onOpen={() => setPaletteOpen(true)} />
             <LangSwitch />
-            <a href="#/login" className="btn btn-primary !min-h-11 !px-3.5 sm:!px-5">
-              <Icon name="user" size={16} /> {t(lang, 'login')}
-            </a>
+            {authReady && (isLoggedIn ? (
+              <a href="#/app" className="btn btn-primary !min-h-11 !px-3.5 sm:!px-5">
+                <Icon name="chart" size={16} /> {t(lang, 'panel')}
+              </a>
+            ) : (
+              <a href="#/login" className="btn btn-primary !min-h-11 !px-3.5 sm:!px-5">
+                <Icon name="user" size={16} /> {t(lang, 'login')}
+              </a>
+            ))}
             <ProfileButton />
           </div>
         </div>
@@ -135,15 +141,23 @@ export default function Home() {
               </span>
             </div>
             <div className="mt-7 grid gap-2.5 min-[480px]:flex min-[480px]:flex-wrap sm:mt-8 sm:gap-3">
-              <a href="#/login" className="btn btn-cta !min-h-[52px] !px-6 !text-[15px]">
-                <Icon name="users" size={18} /> {t(lang, 'investorEntry')}
-              </a>
-              <button
-                onClick={() => { if (!role) enterPublic(); window.location.hash = '#/app' }}
-                className="btn !min-h-[52px] !px-6 !text-[15px] bg-white/10 text-white ring-1 ring-white/25 backdrop-blur transition hover:bg-white/20 active:scale-95"
-              >
-                <Icon name="eye" size={18} /> {t(lang, 'viewPanel')}
-              </button>
+              {isLoggedIn ? (
+                <a href="#/app" className="btn btn-cta !min-h-[52px] !px-6 !text-[15px]">
+                  <Icon name="chart" size={18} /> {t(lang, 'panel')}
+                </a>
+              ) : authReady ? (
+                <>
+                  <a href="#/login" className="btn btn-cta !min-h-[52px] !px-6 !text-[15px]">
+                    <Icon name="users" size={18} /> {t(lang, 'investorEntry')}
+                  </a>
+                  <button
+                    onClick={() => { if (!role) enterPublic(); window.location.hash = '#/app' }}
+                    className="btn !min-h-[52px] !px-6 !text-[15px] bg-white/10 text-white ring-1 ring-white/25 backdrop-blur transition hover:bg-white/20 active:scale-95"
+                  >
+                    <Icon name="eye" size={18} /> {t(lang, 'viewPanel')}
+                  </button>
+                </>
+              ) : null}
               <a href="https://bishwasagro.com" target="_blank" rel="noreferrer"
                 className="btn !min-h-[52px] !px-6 !text-[15px] bg-transparent text-honey-300 ring-1 ring-honey-500/50 transition hover:bg-honey-500/10 active:scale-95">
                 <Icon name="cart" size={18} /> {t(lang, 'visitShop')}
@@ -261,9 +275,15 @@ export default function Home() {
                   <a href="https://bishwasagro.com" target="_blank" rel="noreferrer" className="hover:text-honey-300">bishwasagro.com</a>
                 </div>
               </dl>
-              <a href="#/login" className="btn btn-cta mt-7 w-full !min-h-[52px]">
-                <Icon name="users" size={17} /> {t(lang, 'investorEntry')}
-              </a>
+              {isLoggedIn ? (
+                <a href="#/app" className="btn btn-cta mt-7 w-full !min-h-[52px]">
+                  <Icon name="chart" size={17} /> {t(lang, 'panel')}
+                </a>
+              ) : authReady ? (
+                <a href="#/login" className="btn btn-cta mt-7 w-full !min-h-[52px]">
+                  <Icon name="users" size={17} /> {t(lang, 'investorEntry')}
+                </a>
+              ) : null}
             </div>
           </article>
         </section>

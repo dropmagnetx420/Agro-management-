@@ -50,6 +50,9 @@ interface Store {
   canEdit: boolean
   user: AuthUser | null
   authReady: boolean
+  /* True only for a real session: Supabase user, resolved
+     admin/investor role, or local admin PIN. Public view is not login. */
+  isLoggedIn: boolean
   investorId: string
   enterPublic: () => void
   enterLocalAdmin: () => void
@@ -174,6 +177,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [publicView, persistSession])
 
   const canEdit = role === 'admin'
+  const isLoggedIn = Boolean(user) || authRole !== null || localAdmin
   const value = useMemo<Store>(() => ({
     state,
     lang: state.settings.lang,
@@ -181,6 +185,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     canEdit,
     user,
     authReady,
+    isLoggedIn,
     investorId: investorId || state.data.investors?.[0]?.id || '',
     enterPublic,
     enterLocalAdmin,
@@ -223,7 +228,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return count
     },
     supabaseConfigured,
-  }), [state, role, canEdit, user, authReady, investorId, enterPublic, enterLocalAdmin, logout, setInvestorId])
+  }), [state, role, canEdit, user, authReady, isLoggedIn, investorId, enterPublic, enterLocalAdmin, logout, setInvestorId])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

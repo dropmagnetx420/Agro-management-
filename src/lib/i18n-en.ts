@@ -149,6 +149,7 @@ export const en: Record<TKey, string> = {
   dangerNote: 'Erases every record and starts completely fresh. Download a JSON backup before erasing.',
   home: 'Home',
   login: 'Log in',
+  panel: 'Panel',
   signup: 'Sign up',
   profile: 'Profile',
   profilePhoto: 'Profile photo link (https)',

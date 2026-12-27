@@ -7,15 +7,17 @@ import Icon from './Icon'
    Farm name/logo, tagline, quick links, contact from settings,
    copyright. No admin link — /fijir stays unlinked. */
 export default function Footer({ compact = false }: { compact?: boolean }) {
-  const { state, lang } = useStore()
+  const { state, lang, isLoggedIn, authReady } = useStore()
   const s = state.settings
   const year = new Date().getFullYear()
   const bn = lang === 'bn'
 
   const links = [
     { href: '#/', label: t(lang, 'home'), icon: 'home' },
-    { href: '#/login', label: t(lang, 'login'), icon: 'user' },
-    { href: '#/app', label: bn ? 'প্যানেল' : 'Panel', icon: 'chart' },
+    ...(authReady && !isLoggedIn
+      ? [{ href: '#/login', label: t(lang, 'login'), icon: 'user' }]
+      : []),
+    { href: '#/app', label: t(lang, 'panel'), icon: 'chart' },
   ]
 
   return (

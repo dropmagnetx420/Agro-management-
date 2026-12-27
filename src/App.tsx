@@ -97,7 +97,7 @@ function parseRoute(): { route: Route | 'unknown'; page: string } {
 }
 
 function Shell() {
-  const { state, lang, role, canEdit, supabaseConfigured, authReady, enterPublic, logout } = useStore()
+  const { state, lang, role, canEdit, supabaseConfigured, authReady, isLoggedIn, enterPublic, logout } = useStore()
   const toast = useToast()
   const [route, setRoute] = useState<Route>(() => {
     const r = parseRoute().route
@@ -126,6 +126,14 @@ function Shell() {
     return () => window.removeEventListener('hashchange', onHash)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  /* Already logged in: the login page is pointless — go to the panel. */
+  useEffect(() => {
+    if (route === 'login' && authReady && isLoggedIn) {
+      window.history.replaceState(null, '', '#/app')
+      setRoute('app')
+    }
+  }, [route, authReady, isLoggedIn])
 
   /* Panel needs a role: public visitors continue view-only. */
   useEffect(() => {
@@ -182,7 +190,16 @@ function Shell() {
 
   if (route === 'home') return <Suspense fallback={<div className="min-h-dvh" />}><Home /></Suspense>
   if (route === 'profile') return <Suspense fallback={<div className="min-h-dvh" />}><ProfilePage /></Suspense>
-  if (route === 'login') return <Suspense fallback={<div className="dark-panel min-h-dvh" />}><Login /></Suspense>
+  if (route === 'login') {
+    if (!authReady || isLoggedIn) {
+      return (
+        <div className="dark-panel grid min-h-dvh place-items-center px-4">
+          <p className="text-sm font-extrabold text-stone-300">{t(lang, 'loading')}</p>
+        </div>
+      )
+    }
+    return <Suspense fallback={<div className="dark-panel min-h-dvh" />}><Login /></Suspense>
+  }
   if (route === 'fijir' && role !== 'admin') {
     return <Suspense fallback={<div className="dark-panel min-h-dvh" />}><AdminGate /></Suspense>
   }
