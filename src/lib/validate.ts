@@ -7,7 +7,7 @@ import type { AppState, Rec, Settings } from './types'
 
 const SETTINGS_KEYS: (keyof Settings)[] = [
   'farmName', 'owner', 'phone', 'email', 'address', 'about',
-  'established', 'website', 'currency', 'lang', 'bnNumerals',
+  'established', 'website', 'photo', 'currency', 'lang', 'bnNumerals',
 ]
 const MAX_RECORDS_PER_ENTITY = 20_000
 const MAX_FIELDS = 40
@@ -57,6 +57,7 @@ export function validateImport(raw: unknown): AppState | null {
   if (!settings.currency) settings.currency = 'BDT'
   // Website must be http(s) — blocks javascript:/data: links.
   if (settings.website && !/^https?:\/\//i.test(settings.website)) settings.website = ''
+  if (settings.photo && !/^https:\/\//i.test(settings.photo)) settings.photo = ''
   return { data, settings }
 }
 

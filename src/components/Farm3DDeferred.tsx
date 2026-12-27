@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useStore } from '../lib/store'
+import { farmDisplayName } from '../lib/format'
 
 const Farm3D = lazy(() => import('./Farm3D'))
 
@@ -11,7 +12,7 @@ const Farm3D = lazy(() => import('./Farm3D'))
    permanent fallback only if WebGL is truly unavailable.
    Green lives ONLY in this 3D/hero artwork — the UI stays
    burnt orange / cream / stone. */
-export function StaticFarmHero({ className = '' }: { className?: string }) {
+export function StaticFarmHero({ className = '', farmName = 'বিশ্বাস এগ্রো' }: { className?: string; farmName?: string }) {
   return (
     <div className={`relative overflow-hidden ${className}`} aria-hidden="true"
       style={{ background: 'linear-gradient(180deg,#eaf6ff 0%,#d8ecd2 42%,#a8d88a 74%,#6db35a 100%)' }}>
@@ -37,6 +38,17 @@ export function StaticFarmHero({ className = '' }: { className?: string }) {
           <div className="mx-auto h-5 w-1.5 bg-[#7a5230]" />
         </div>
       ))}
+      {/* entrance signboard with the farm name */}
+      <div className="absolute bottom-[7%] left-1/2 -translate-x-1/2 sm:left-auto sm:right-[7%] sm:translate-x-0">
+        <div className="rounded-lg bg-[#FAF7F2] px-4 py-2 text-center shadow-xl ring-[3px] ring-[#C2410C] sm:px-6 sm:py-2.5">
+          <p className="font-display whitespace-nowrap text-base font-black leading-tight text-stone-900 sm:text-2xl">{farmName}</p>
+          <p className="whitespace-nowrap text-[10px] font-bold text-[#9A3412] sm:text-xs">খামার থেকে আপনার ঘরে</p>
+        </div>
+        <div className="mx-auto flex w-3/4 justify-between" aria-hidden="true">
+          <span className="h-5 w-1.5 rounded-b bg-[#7a5230] sm:h-7" />
+          <span className="h-5 w-1.5 rounded-b bg-[#7a5230] sm:h-7" />
+        </div>
+      </div>
       <div className="absolute inset-x-0 bottom-0 h-[18%] bg-gradient-to-t from-[#2e7d32]/35 to-transparent" />
     </div>
   )
@@ -50,7 +62,8 @@ export function StaticFarmHero({ className = '' }: { className?: string }) {
  * so the page is usable first.
  */
 export default function Farm3DDeferred({ className = '' }: { className?: string }) {
-  const { lang } = useStore()
+  const { lang, state } = useStore()
+  const farmName = farmDisplayName(state.settings.farmName)
   const ref = useRef<HTMLDivElement>(null)
   const [load, setLoad] = useState(false) // start downloading Three.js
   const [shown, setShown] = useState(false) // first 3D frame rendered
@@ -100,14 +113,14 @@ export default function Farm3DDeferred({ className = '' }: { className?: string 
 
   return (
     <div ref={ref} className={`relative overflow-hidden ${className}`}>
-      <StaticFarmHero className="absolute inset-0 h-full w-full" />
+      <StaticFarmHero className="absolute inset-0 h-full w-full" farmName={farmName} />
       {load && (
         <div
           className={`absolute inset-0 transition-opacity duration-700 ${shown ? 'opacity-100' : 'opacity-0'}`}
           style={{ touchAction: 'pan-y' }}
         >
           <Suspense fallback={null}>
-            <Farm3D className="h-full w-full" onReady={() => setShown(true)} />
+            <Farm3D className="h-full w-full" farmName={farmName} onReady={() => setShown(true)} />
           </Suspense>
         </div>
       )}

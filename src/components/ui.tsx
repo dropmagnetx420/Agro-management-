@@ -112,6 +112,36 @@ export function Avatar({ name, size = 38 }: { name: string; size?: number }) {
   )
 }
 
+/* ---------------- Profile avatar (header: picture only, no name) ----------------
+   Photo when the owner set one (settings.photo, https only), otherwise a
+   premium orange-gradient initials avatar. Ring + soft shadow + status
+   dot; the name/details live inside the profile dropdown, not the header. */
+export function ProfileAvatar({ name, photo, size = 40, dark = false }: {
+  name: string; photo?: string; size?: number; dark?: boolean
+}) {
+  const [broken, setBroken] = useState(false)
+  const clean = String(name || '?').trim()
+  const initial = clean.charAt(0).toUpperCase()
+  const showPhoto = !!photo && /^https:\/\//i.test(photo) && !broken
+  return (
+    <span className="relative inline-grid shrink-0 place-items-center" style={{ width: size, height: size }}>
+      {showPhoto ? (
+        <img src={photo} alt="" aria-hidden="true" loading="lazy" referrerPolicy="no-referrer"
+          onError={() => setBroken(true)}
+          className={`h-full w-full rounded-full object-cover shadow-md ring-2 ${dark ? 'ring-white/40' : 'ring-white'}`} />
+      ) : (
+        <span aria-hidden="true"
+          className={`grid h-full w-full place-items-center rounded-full bg-gradient-to-br from-honey-400 via-brand-600 to-brand-900 font-black text-white shadow-md shadow-brand-900/30 ring-2 ${dark ? 'ring-white/40' : 'ring-white'}`}
+          style={{ fontSize: size * 0.42 }}>
+          {initial}
+        </span>
+      )}
+      <span aria-hidden="true"
+        className={`absolute bottom-0 right-0 h-[26%] w-[26%] min-h-2.5 min-w-2.5 rounded-full bg-honey-400 ring-2 ${dark ? 'ring-brand-950' : 'ring-white'}`} />
+    </span>
+  )
+}
+
 /* ---------------- Back button (inside the page, never in header) ----------------
    Small icon-only circle at the top of each sub-page, next to its title.
    Returns to the previous page in history; deep-link with no internal

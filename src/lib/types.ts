@@ -12,6 +12,7 @@ export interface Settings {
   about: string
   established: string
   website: string
+  photo: string
   currency: string
   lang: Lang
   bnNumerals: boolean

@@ -151,6 +151,7 @@ export const en: Record<TKey, string> = {
   login: 'Log in',
   signup: 'Sign up',
   profile: 'Profile',
+  profilePhoto: 'Profile photo link (https)',
   farmProfile: 'Farm profile',
   editProfile: 'Edit profile',
   aboutFarm: 'About the farm',

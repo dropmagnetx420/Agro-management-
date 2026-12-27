@@ -8,6 +8,7 @@ import {
 import { hasLocalPin, pinLockRemainingMs, setLocalPin, verifyLocalPin } from '../lib/localAdmin'
 import Icon from './Icon'
 import { BackButton } from './ui'
+import { LangSwitch } from './LangSwitch'
 import { farmDisplayName, ownerDisplayName } from '../lib/format'
 const ProfileMenu = lazy(() => import('./ProfileMenu'))
 
@@ -17,22 +18,6 @@ const ProfileMenu = lazy(() => import('./ProfileMenu'))
    Before Supabase is connected, /fijir uses a device-local PIN and
    everyone else gets view-only access. */
 
-function LangToggle({ dark = false }: { dark?: boolean }) {
-  const { lang, setLang } = useStore()
-  return (
-    <div className={`flex rounded-full p-1 text-sm font-extrabold ring-1 ${dark ? 'bg-white/10 ring-white/20' : 'bg-brand-950/[.06] ring-brand-900/10'}`}
-      role="group" aria-label={t(lang, 'language')}>
-      {(['bn', 'en'] as const).map((l) => (
-        <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l}
-          className={`min-h-9 rounded-full px-3.5 transition active:scale-95 ${
-            lang === l ? 'bg-gradient-to-b from-brand-600 to-brand-800 text-white shadow' : dark ? 'text-stone-200' : 'text-brand-800'
-          }`}>
-          {l === 'bn' ? 'বাংলা' : 'EN'}
-        </button>
-      ))}
-    </div>
-  )
-}
 
 function GoogleMark() {
   return (
@@ -221,7 +206,7 @@ function AuthShell({ title, sub, children }: { title: string; sub: string; child
           </span>
         </a>
         <div className="ml-auto flex items-center gap-2">
-          <LangToggle dark />
+          <LangSwitch dark />
           <Suspense fallback={<span className="h-11 w-11 shrink-0 rounded-full bg-white/10 ring-1 ring-white/20" aria-hidden="true" />}><ProfileMenu dark /></Suspense>
         </div>
         </div>

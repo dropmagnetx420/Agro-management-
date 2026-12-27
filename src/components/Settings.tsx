@@ -52,7 +52,7 @@ export default function Settings() {
     }
   }
 
-  const field = (label: string, key: 'farmName' | 'owner' | 'phone' | 'address' | 'email' | 'established' | 'website') => (
+  const field = (label: string, key: 'farmName' | 'owner' | 'phone' | 'address' | 'email' | 'established' | 'website' | 'photo') => (
     <div>
       <label className="label" htmlFor={`set-${key}`}>{label}</label>
       <input id={`set-${key}`} className="input" value={s[key]} disabled={!canEdit}
@@ -79,6 +79,7 @@ export default function Settings() {
           {field(t(lang, 'address'), 'address')}
           {field(t(lang, 'established'), 'established')}
           {field(t(lang, 'website'), 'website')}
+          {field(t(lang, 'profilePhoto'), 'photo')}
           <div className="sm:col-span-2">
             <label className="label" htmlFor="set-about">{t(lang, 'aboutFarm')}</label>
             <textarea id="set-about" className="input" rows={3} value={s.about} disabled={!canEdit}

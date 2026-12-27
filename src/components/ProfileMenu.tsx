@@ -4,7 +4,7 @@ import { useBackLayer } from '../lib/backStack'
 import { t } from '../lib/i18n'
 import type { Settings } from '../lib/types'
 import Icon from './Icon'
-import { Avatar, useToast } from './ui'
+import { ProfileAvatar, useToast } from './ui'
 import { farmDisplayName, ownerDisplayName } from '../lib/format'
 
 /* Header profile (top-right): everyone can VIEW the farm profile;
@@ -58,21 +58,14 @@ export default function ProfileMenu({ dark = false }: { dark?: boolean }) {
 
   return (
     <div className="relative" ref={boxRef}>
+      {/* Header: picture only — no name/role text. Details are in the dropdown. */}
       <button
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="dialog" aria-expanded={open}
-        aria-label={t(lang, 'profile')}
-        className={`flex min-h-11 items-center gap-2 rounded-full py-1 pl-1 pr-3 shadow-sm ring-1 transition active:scale-95 ${
-          dark
-            ? 'bg-white/10 text-white ring-white/20 hover:bg-white/20'
-            : 'bg-white/85 text-brand-950 ring-brand-900/10 hover:bg-white'
-        }`}
+        aria-label={t(lang, 'profile')} title={t(lang, 'profile')}
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-full transition hover:scale-105 active:scale-95"
       >
-        <Avatar name={farmDisplayName(s.farmName)} size={34} />
-        <span className="max-w-[5.2rem] truncate text-[13px] font-extrabold min-[420px]:max-w-32">
-          {ownerDisplayName(s.owner)}
-        </span>
-        <Icon name="chevronDown" size={15} className={`hidden min-[420px]:block ${dark ? 'text-stone-300' : 'text-stone-400'}`} />
+        <ProfileAvatar name={ownerDisplayName(s.owner)} photo={s.photo} size={40} dark={dark} />
       </button>
 
       {open && (
@@ -81,7 +74,7 @@ export default function ProfileMenu({ dark = false }: { dark?: boolean }) {
           <div className="dark-panel relative px-5 pb-5 pt-6">
             <div className="pattern-dots pointer-events-none absolute inset-0 opacity-25" />
             <div className="relative flex items-center gap-3.5">
-              <Avatar name={farmDisplayName(s.farmName)} size={54} />
+              <ProfileAvatar name={ownerDisplayName(s.owner)} photo={s.photo} size={54} dark />
               <div className="min-w-0">
                 <p className="font-display truncate text-lg font-black leading-tight text-white">{farmDisplayName(s.farmName)}</p>
                 <p className="truncate text-xs font-bold text-honey-300">{ownerDisplayName(s.owner)} · {t(lang, 'tagline')}</p>
@@ -144,7 +137,7 @@ export default function ProfileMenu({ dark = false }: { dark?: boolean }) {
                   updateSettings({
                     farmName: draft.farmName, owner: draft.owner, phone: draft.phone,
                     email: draft.email, address: draft.address, about: draft.about,
-                    established: draft.established, website: draft.website,
+                    established: draft.established, website: draft.website, photo: draft.photo,
                   })
                   setEditing(false)
                   toast(t(lang, 'savedMsg'))
@@ -158,6 +151,7 @@ export default function ProfileMenu({ dark = false }: { dark?: boolean }) {
                 {field(t(lang, 'address'), 'address')}
                 {field(t(lang, 'established'), 'established')}
                 {field(t(lang, 'website'), 'website', 'url')}
+                {field(t(lang, 'profilePhoto'), 'photo', 'url')}
                 <div>
                   <label className="label" htmlFor="profile-about">{t(lang, 'aboutFarm')}</label>
                   <textarea id="profile-about" className="input" rows={3} value={draft.about}

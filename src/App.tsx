@@ -8,6 +8,7 @@ import { ToastProvider, useToast } from './components/toast'
 const ProfileMenu = lazy(() => import('./components/ProfileMenu'))
 const SearchPalette = lazy(() => import('./components/SearchPalette'))
 import { SearchTrigger } from './components/SearchTrigger'
+import { LangSwitch } from './components/LangSwitch'
 import { farmDisplayName, ownerDisplayName } from './lib/format'
 import Footer from './components/Footer'
 import { useBackLayer } from './lib/backStack'
@@ -93,7 +94,7 @@ function parseRoute(): { route: Route | 'unknown'; page: string } {
 }
 
 function Shell() {
-  const { state, lang, role, canEdit, setLang, supabaseConfigured, authReady, enterPublic, logout } = useStore()
+  const { state, lang, role, canEdit, supabaseConfigured, authReady, enterPublic, logout } = useStore()
   const toast = useToast()
   const [route, setRoute] = useState<Route>(() => {
     const r = parseRoute().route
@@ -345,14 +346,7 @@ function Shell() {
             {supabaseConfigured ? t(lang, 'supabaseOn') : t(lang, 'localMode')}
           </span>
 
-          <div className="flex shrink-0 rounded-full bg-brand-950/[.06] p-1 text-[13px] font-extrabold ring-1 ring-brand-900/10 sm:text-sm" role="group" aria-label={t(lang, 'language')}>
-            {(['bn', 'en'] as const).map((l) => (
-              <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l}
-                className={`min-h-9 rounded-full px-2.5 transition active:scale-95 sm:px-3.5 ${lang === l ? 'bg-gradient-to-b from-brand-700 to-brand-950 text-white shadow' : 'text-brand-800 hover:bg-white/70'}`}>
-                {l === 'bn' ? 'বাংলা' : 'EN'}
-              </button>
-            ))}
-          </div>
+          <LangSwitch />
           <Suspense fallback={<span className="h-11 w-11 shrink-0 rounded-full bg-white/70 ring-1 ring-brand-900/10" aria-hidden="true" />}><ProfileMenu /></Suspense>
         </div>
       </header>

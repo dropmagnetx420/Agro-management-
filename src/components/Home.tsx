@@ -12,13 +12,14 @@ import { SearchTrigger } from './SearchTrigger'
 import Footer from './Footer'
 import Farm3DDeferred from './Farm3DDeferred'
 import { CountUp } from './ui'
+import { LangSwitch } from './LangSwitch'
 
 /* Public home (#/): no login needed. Shows live farm information —
    how many cows, chickens, goats, ducks, today's milk/eggs, investors.
    Counts only, never financial data. In live mode the snapshot comes
    from farm_public_stats (anon-readable); otherwise local records. */
 export default function Home() {
-  const { state, lang, setLang, role, enterPublic } = useStore()
+  const { state, lang, role, enterPublic } = useStore()
   const s = state.settings
   const bnNum = s.bnNumerals
   const local = useMemo(
@@ -92,14 +93,7 @@ export default function Home() {
           </nav>
           <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
             <SearchTrigger onOpen={() => setPaletteOpen(true)} />
-            <div className="flex rounded-full bg-brand-950/[.06] p-1 text-[13px] font-extrabold ring-1 ring-brand-900/10 sm:text-sm" role="group" aria-label={t(lang, 'language')}>
-              {(['bn', 'en'] as const).map((l) => (
-                <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l}
-                  className={`min-h-9 rounded-full px-2.5 transition active:scale-95 sm:px-3.5 ${lang === l ? 'bg-gradient-to-b from-brand-600 to-brand-900 text-white shadow' : 'text-brand-800 hover:bg-white/70'}`}>
-                  {l === 'bn' ? 'বাংলা' : 'EN'}
-                </button>
-              ))}
-            </div>
+            <LangSwitch />
             <a href="#/login" className="btn btn-primary !min-h-11 !px-3.5 sm:!px-5">
               <Icon name="user" size={16} /> {t(lang, 'login')}
             </a>

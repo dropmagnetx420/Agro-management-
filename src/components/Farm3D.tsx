@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
  * Procedural low-poly 3D farm (Three.js, lazy-loaded).
  * Falls back to a painted gradient scene if WebGL is unavailable.
  */
-export default function Farm3D({ className = '', interactive = true, onReady }: { className?: string; interactive?: boolean; onReady?: () => void }) {
+export default function Farm3D({ className = '', interactive = true, onReady, farmName = 'বিশ্বাস এগ্রো' }: { className?: string; interactive?: boolean; onReady?: () => void; farmName?: string }) {
   const onReadyRef = useRef(onReady)
   onReadyRef.current = onReady
   const mountRef = useRef<HTMLDivElement>(null)
@@ -266,6 +266,70 @@ export default function Farm3D({ className = '', interactive = true, onReady }: 
         cloud(-14, 13.5, -20, 1.5); cloud(10, 15.5, -24, 1.9)
         if (!smallScreen) cloud(20, 12, -12, 1.2)
 
+
+        // ---- Entrance signboard with the farm name (canvas texture) ----
+        // Fixed to the scene (not the rotating farm group) at the front
+        // edge, facing the camera, so the name is always readable.
+        try {
+          await Promise.race([
+            document.fonts?.load('900 120px "Hind Siliguri"'),
+            new Promise((r) => setTimeout(r, 600)),
+          ])
+        } catch { /* system font fallback */ }
+        if (disposed) return
+        const signCanvas = document.createElement('canvas')
+        signCanvas.width = 1024; signCanvas.height = 512
+        const ctx = signCanvas.getContext('2d')
+        if (ctx) {
+          // cream board + orange double border
+          ctx.fillStyle = '#FAF7F2'; ctx.fillRect(0, 0, 1024, 512)
+          ctx.strokeStyle = '#C2410C'; ctx.lineWidth = 26; ctx.strokeRect(20, 20, 984, 472)
+          ctx.strokeStyle = '#E8A33D'; ctx.lineWidth = 6; ctx.strokeRect(56, 56, 912, 400)
+          // sprout mark
+          ctx.strokeStyle = '#2E7D32'; ctx.lineWidth = 16; ctx.lineCap = 'round'
+          ctx.beginPath(); ctx.moveTo(512, 150); ctx.quadraticCurveTo(512, 108, 512, 84); ctx.stroke()
+          ctx.fillStyle = '#43A047'
+          ctx.beginPath(); ctx.ellipse(472, 92, 46, 24, -0.6, 0, Math.PI * 2); ctx.fill()
+          ctx.beginPath(); ctx.ellipse(552, 92, 46, 24, 0.6, 0, Math.PI * 2); ctx.fill()
+          // farm name (shrink to fit)
+          ctx.fillStyle = '#1C1917'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+          let nameSize = 148
+          ctx.font = `900 ${nameSize}px "Hind Siliguri", "Noto Sans Bengali", sans-serif`
+          while (ctx.measureText(farmName).width > 880 && nameSize > 60) {
+            nameSize -= 8
+            ctx.font = `900 ${nameSize}px "Hind Siliguri", "Noto Sans Bengali", sans-serif`
+          }
+          ctx.fillText(farmName, 512, 268)
+          // divider + tagline
+          ctx.fillStyle = '#C2410C'; ctx.fillRect(392, 356, 240, 8)
+          ctx.fillStyle = '#9A3412'
+          ctx.font = '700 58px "Hind Siliguri", "Noto Sans Bengali", sans-serif'
+          ctx.fillText('খামার থেকে আপনার ঘরে', 512, 420)
+          const signTex = new THREE.CanvasTexture(signCanvas)
+          signTex.colorSpace = THREE.SRGBColorSpace
+          signTex.anisotropy = 4
+          const boardSide = mat(0x7a5230)
+          const boardFront = new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.65 })
+          const sign = new THREE.Group()
+          const board = new THREE.Mesh(
+            new THREE.BoxGeometry(7.6, 3.8, 0.28),
+            [boardSide, boardSide, boardSide, boardSide, boardFront, boardSide],
+          )
+          board.position.y = 3.1
+          board.castShadow = true
+          sign.add(board)
+          // wooden posts + crossbar
+          for (const px of [-2.9, 2.9]) sign.add(cyl(0.17, 0.2, 3.4, 0x7a5230, px, 1.2, -0.12, 8))
+          sign.add(box(6.6, 0.22, 0.2, 0x8a6238, 0, 1.35, -0.12))
+          // little roof cap
+          const cap = box(8.1, 0.24, 0.9, 0x9A3412, 0, 5.18, 0)
+          cap.rotation.x = 0.12
+          sign.add(cap)
+          sign.position.set(5.2, 0, 12.6)
+          sign.rotation.y = 0.62 // face the camera
+          scene.add(sign)
+        }
+
         // interaction: slow rotation + mouse parallax
         let mx = 0, my = 0, tx = 0, ty = 0
         const onMove = (e: PointerEvent) => {
@@ -341,7 +405,7 @@ export default function Farm3D({ className = '', interactive = true, onReady }: 
     })()
 
     return () => { disposed = true; cleanup() }
-  }, [interactive])
+  }, [interactive, farmName])
 
   if (failed) {
     return (

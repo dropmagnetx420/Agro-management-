@@ -153,6 +153,7 @@ const bn = {
   login: 'লগইন',
   signup: 'অ্যাকাউন্ট খুলুন',
   profile: 'প্রোফাইল',
+  profilePhoto: 'প্রোফাইল ছবির লিংক (https)',
   farmProfile: 'খামারের প্রোফাইল',
   editProfile: 'প্রোফাইল সম্পাদনা',
   aboutFarm: 'খামার সম্পর্কে',

@@ -18,7 +18,7 @@ const DEFAULT_SETTINGS: Settings = {
   farmName: 'বিশ্বাস এগ্রো', owner: 'ফয়সাল', phone: '', email: '',
   address: 'রাজশাহী, বাংলাদেশ',
   about: 'খামার থেকে আপনার ঘরে — তাজা ও অর্গানিক খাবার, সরাসরি আমাদের খামার থেকে।',
-  established: '', website: 'https://bishwasagro.com',
+  established: '', website: 'https://bishwasagro.com', photo: '',
   currency: 'BDT', lang: 'bn', bnNumerals: true,
 }
 
