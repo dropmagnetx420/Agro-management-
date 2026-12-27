@@ -11,7 +11,8 @@ export const ADMIN_EMAILS: string[] = String(import.meta.env.VITE_ADMIN_EMAILS |
 export const isAdminEmail = (email?: string | null) =>
   Boolean(email && ADMIN_EMAILS.includes(email.trim().toLowerCase()))
 
-/** Slow-network detection: skip heavy 3D/prefetch on 2G/3G or data-saver. */
+/** Slow-network detection: skip optional chunk PREFETCH on 2G/3G or
+ *  data-saver. (3D is not gated by this — it must load everywhere.) */
 export function slowConnection(): boolean {
   const c = (navigator as unknown as {
     connection?: { effectiveType?: string; saveData?: boolean }

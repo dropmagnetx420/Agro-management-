@@ -1,11 +1,14 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { isSmallScreen, slowConnection } from '../lib/config'
+import { useStore } from '../lib/store'
 
 const Farm3D = lazy(() => import('./Farm3D'))
 
-/* Static green farm hero (pure CSS, ~0 kB): shown instantly, and kept
-   permanently on slow connections / data-saver so mobile users never
-   download Three.js (~181 kB gzip) just to see the hero.
+/* Static green farm hero (pure CSS, ~0 kB): paints instantly so first
+   paint stays fast, then the real 3D farm fades in over it shortly
+   after — on mobile, tablet and desktop alike. The 3D MUST show
+   (owner requirement); it is only deferred past critical content,
+   never skipped for screen size or connection speed. It stays as the
+   permanent fallback only if WebGL is truly unavailable.
    Green lives ONLY in this 3D/hero artwork — the UI stays
    burnt orange / cream / stone. */
 export function StaticFarmHero({ className = '' }: { className?: string }) {
@@ -40,28 +43,40 @@ export function StaticFarmHero({ className = '' }: { className?: string }) {
 }
 
 /**
- * Loads the Three.js farm scene only when the hero is on screen, the
- * browser is idle AND the connection is fast enough. Slow-network /
- * data-saver users keep the static hero and never pay for 3D.
+ * 3D farm on EVERY device: static hero paints instantly, then the
+ * Three.js chunk loads right after first paint / idle (short timeout)
+ * once the hero is near the viewport, and fades in. No screen-size or
+ * connection gate — even on 3G it loads, just after critical content
+ * so the page is usable first.
  */
 export default function Farm3DDeferred({ className = '' }: { className?: string }) {
+  const { lang } = useStore()
   const ref = useRef<HTMLDivElement>(null)
-  const [ready, setReady] = useState(false)
-  /* Mobile / slow / data-saver: static hero only, Three.js never downloads. */
-  const [skip] = useState(() => slowConnection() || isSmallScreen())
+  const [load, setLoad] = useState(false) // start downloading Three.js
+  const [shown, setShown] = useState(false) // first 3D frame rendered
 
   useEffect(() => {
-    if (skip) return
     const el = ref.current
     if (!el) return
     let idleId = 0
     let timer = 0
+    let raf1 = 0
+    let raf2 = 0
+    let armed = false
     const arm = () => {
-      const ric = (window as unknown as {
-        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
-      }).requestIdleCallback
-      if (ric) idleId = ric(() => setReady(true), { timeout: 4000 })
-      else timer = window.setTimeout(() => setReady(true), 2500)
+      if (armed) return
+      armed = true
+      // Wait for first paint (double rAF), then idle with a short
+      // 800ms timeout so 3D starts promptly even on a busy phone.
+      raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => {
+          const ric = (window as unknown as {
+            requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+          }).requestIdleCallback
+          if (ric) idleId = ric(() => setLoad(true), { timeout: 800 })
+          else timer = window.setTimeout(() => setLoad(true), 300)
+        })
+      })
     }
     const io = new IntersectionObserver(
       (entries) => {
@@ -70,28 +85,42 @@ export default function Farm3DDeferred({ className = '' }: { className?: string 
           arm()
         }
       },
-      { rootMargin: '80px' },
+      { rootMargin: '200px' },
     )
     io.observe(el)
     return () => {
       io.disconnect()
+      cancelAnimationFrame(raf1)
+      cancelAnimationFrame(raf2)
       window.clearTimeout(timer)
       const cic = (window as unknown as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback
       if (idleId && cic) cic(idleId)
     }
-  }, [skip])
-
-  if (!ready) {
-    return (
-      <div ref={ref} className={className}>
-        <StaticFarmHero className="h-full w-full" />
-      </div>
-    )
-  }
+  }, [])
 
   return (
-    <Suspense fallback={<StaticFarmHero className={className} />}>
-      <Farm3D className={className} />
-    </Suspense>
+    <div ref={ref} className={`relative overflow-hidden ${className}`}>
+      <StaticFarmHero className="absolute inset-0 h-full w-full" />
+      {load && (
+        <div
+          className={`absolute inset-0 transition-opacity duration-700 ${shown ? 'opacity-100' : 'opacity-0'}`}
+          style={{ touchAction: 'pan-y' }}
+        >
+          <Suspense fallback={null}>
+            <Farm3D className="h-full w-full" onReady={() => setShown(true)} />
+          </Suspense>
+        </div>
+      )}
+      {load && !shown && (
+        <div
+          className="absolute bottom-3 right-3 z-10 flex items-center gap-2 rounded-full bg-stone-900/55 py-1.5 pl-2.5 pr-3 text-[11px] font-bold text-white shadow-lg backdrop-blur-sm"
+          role="status"
+          aria-live="polite"
+        >
+          <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/35 border-t-white" aria-hidden="true" />
+          {lang === 'bn' ? '3D লোড হচ্ছে…' : 'Loading 3D…'}
+        </div>
+      )}
+    </div>
   )
 }

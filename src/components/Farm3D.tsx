@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from 'react'
  * Procedural low-poly 3D farm (Three.js, lazy-loaded).
  * Falls back to a painted gradient scene if WebGL is unavailable.
  */
-export default function Farm3D({ className = '', interactive = true }: { className?: string; interactive?: boolean }) {
+export default function Farm3D({ className = '', interactive = true, onReady }: { className?: string; interactive?: boolean; onReady?: () => void }) {
+  const onReadyRef = useRef(onReady)
+  onReadyRef.current = onReady
   const mountRef = useRef<HTMLDivElement>(null)
   const [failed, setFailed] = useState(false)
 
@@ -208,7 +210,9 @@ export default function Farm3D({ className = '', interactive = true }: { classNa
           return g
         }
         const chickenColors = [0xffffff, 0xf3d9a4, 0xc98a4b, 0xffffff, 0xe8e0d0, 0xb5713f, 0xffffff, 0xf3d9a4]
-        chickenColors.forEach((c, i) => chicken(5.6 + (i % 4) * 1.5, 1.2 + Math.floor(i / 4) * 1.6, c))
+        // Fewer animated objects on small screens (GPU/battery), scene still full.
+        ;(smallScreen ? chickenColors.slice(0, 5) : chickenColors)
+          .forEach((c, i) => chicken(5.6 + (i % 4) * 1.5, 1.2 + Math.floor(i / 4) * 1.6, c))
 
 
         // goats (small, white/brown, curved horns)
@@ -259,7 +263,8 @@ export default function Farm3D({ className = '', interactive = true }: { classNa
           scene.add(g)
           clouds.push(g)
         }
-        cloud(-14, 13.5, -20, 1.5); cloud(10, 15.5, -24, 1.9); cloud(20, 12, -12, 1.2)
+        cloud(-14, 13.5, -20, 1.5); cloud(10, 15.5, -24, 1.9)
+        if (!smallScreen) cloud(20, 12, -12, 1.2)
 
         // interaction: slow rotation + mouse parallax
         let mx = 0, my = 0, tx = 0, ty = 0
@@ -289,6 +294,7 @@ export default function Farm3D({ className = '', interactive = true }: { classNa
         let onScreen = true
         const visIo = new IntersectionObserver((es) => { onScreen = es.some((e) => e.isIntersecting) })
         visIo.observe(mount)
+        let readySent = false
         const animate = () => {
           if (disposed) return
           raf = requestAnimationFrame(animate)
@@ -311,6 +317,7 @@ export default function Farm3D({ className = '', interactive = true }: { classNa
             if (c.position.x > 34) c.position.x = -34
           })
           renderer.render(scene, camera)
+          if (!readySent) { readySent = true; onReadyRef.current?.() }
         }
         animate()
 
@@ -327,7 +334,9 @@ export default function Farm3D({ className = '', interactive = true }: { classNa
           mount.removeChild(renderer.domElement)
         }
       } catch {
-        if (!disposed) setFailed(true)
+        // WebGL unavailable: static hero (underneath) remains; tell the
+        // wrapper so the loading pill disappears.
+        if (!disposed) { setFailed(true); onReadyRef.current?.() }
       }
     })()
 

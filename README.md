@@ -180,8 +180,10 @@ FS Foisal Studios · বিশ্বাস এগ্রো
   never cached. GitHub Pages cannot set cache headers, so the SW is the
   repeat-visit speed layer. Bump `VERSION` in `sw.js` to force-clear caches.
 - **3D farm**: static green hero paints instantly; Three.js (~181 kB gzip)
-  loads only on desktop + fast connection + hero visible + browser idle.
-  Mobile / 2G-3G / data-saver never download it.
+  then loads right after first paint/idle and fades in — on mobile,
+  tablet and desktop, even on 3G (owner requirement: 3D must show).
+  It never blocks first paint; mobile renders lighter (pixel-ratio cap
+  1.5, no shadows/antialias, fewer animated objects, pause offscreen).
 - **Fonts**: async stylesheet (never blocks first paint), Hind Siliguri +
   Fraunces display only, `display=swap`.
 - **Back navigation**: panel pages live in the hash (`#/app/cattle`), so the
