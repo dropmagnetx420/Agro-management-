@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useStore } from '../lib/store'
 import { t } from '../lib/i18n'
-import { fmtDate, money, monthLabel, num, todayISO } from '../lib/format'
+import { farmDisplayName, fmtDate, money, monthLabel, num, ownerDisplayName, todayISO } from '../lib/format'
 import { monthlyPL, sectorPL, totals } from '../lib/calc'
-import { SECTORS } from '../lib/entities'
+import { SECTORS } from '../lib/entityMeta'
 import { BarChart } from './Charts'
 import Icon from './Icon'
 import { CountUp, Donut, Sparkline, TrendPill } from './ui'
@@ -122,17 +122,17 @@ export default function Dashboard({ go }: { go: (page: string) => void }) {
     <div className="space-y-5 sm:space-y-6">
       {/* hero */}
       <section className="dark-panel grad-border rise relative overflow-hidden rounded-[2rem] shadow-2xl shadow-brand-950/35">
-        <Farm3DDeferred className="h-[21rem] w-full sm:h-[24rem]" />
+        <Farm3DDeferred className="h-[17.5rem] w-full min-[400px]:h-[19rem] sm:h-[24rem]" />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#141110]/95 via-[#141110]/15 to-transparent" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 p-5 text-white sm:p-8">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 p-4 text-white sm:p-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0">
               <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-honey-300 ring-1 ring-white/20 backdrop-blur">
                 <span className="live-dot h-2 w-2 rounded-full bg-honey-400" />
                 {t(lang, 'liveOverview')} · {clock.time}
               </p>
-              <h1 className="font-display mt-3 text-3xl font-black leading-tight tracking-tight sm:text-5xl">
-                {greeting}, <span className="text-gradient-brand">{state.settings.owner}</span>
+              <h1 className="font-display mt-2.5 text-[1.65rem] font-black leading-tight tracking-tight min-[400px]:text-3xl sm:mt-3 sm:text-5xl">
+                {greeting}, <span className="text-gradient-brand">{ownerDisplayName(state.settings.owner)}</span>
               </h1>
               <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-stone-100/85">
                 <span className="inline-flex items-center gap-1.5"><Icon name="calendar" size={15} className="text-honey-300" />{clock.date}</span>
@@ -165,7 +165,7 @@ export default function Dashboard({ go }: { go: (page: string) => void }) {
               <p className="mt-1 max-w-2xl text-sm leading-relaxed text-stone-500">{t(lang, 'setupSub')}</p>
             </div>
             <span className="rounded-full bg-brand-50 px-3.5 py-1.5 text-xs font-extrabold text-brand-700 ring-1 ring-brand-100">
-              {state.settings.farmName} · bishwasagro.com
+              {farmDisplayName(state.settings.farmName)} · bishwasagro.com
             </span>
           </div>
           <ol className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -195,12 +195,11 @@ export default function Dashboard({ go }: { go: (page: string) => void }) {
             <Icon name="eye" size={22} />
           </span>
           <p className="font-display text-lg font-black text-brand-950">{t(lang, 'noDataView')}</p>
-          <p className="mx-auto mt-1 max-w-md text-sm text-stone-500">{t(lang, 'viewOnlyNote')}</p>
         </section>
       )}
 
       {/* quick actions */}
-      <section className="no-print rise rise-1 grid grid-cols-3 gap-2.5 sm:grid-cols-6 sm:gap-3" aria-label={canEdit ? t(lang, 'quickAdd') : t(lang, 'viewOnly')}>
+      <section className="no-print rise rise-1 grid grid-cols-3 gap-2.5 sm:grid-cols-6 sm:gap-3" aria-label={t(lang, 'quickAdd')}>
         {quick.map((q) => (
           <button key={q.page} onClick={() => go(q.page)}
             className="card card-hover group flex min-h-[5.2rem] flex-col items-center justify-center gap-2 px-2 py-3 text-center active:scale-95">
@@ -232,7 +231,7 @@ export default function Dashboard({ go }: { go: (page: string) => void }) {
                 <p className="truncate text-xs font-semibold text-stone-500">{k.sub}</p>
                 {k.trend !== null && <p className="mt-1.5"><TrendPill pctValue={k.trend} /></p>}
               </div>
-              {k.spark && <Sparkline data={k.spark} color={k.color} width={84} height={32} />}
+              {k.spark && <span className="hidden min-[420px]:block"><Sparkline data={k.spark} color={k.color} width={84} height={32} /></span>}
             </div>
           </button>
         ))}

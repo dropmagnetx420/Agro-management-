@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { EntityDef, FieldDef, Rec } from '../lib/types'
 import { useStore } from '../lib/store'
+import { entityByKey } from '../lib/entities'
 import { t } from '../lib/i18n'
-import { downloadCSV, fmtDate, money, num, todayISO, uid } from '../lib/format'
+import { downloadCSV, farmDisplayName, fmtDate, money, num, todayISO, uid } from '../lib/format'
 import Icon from './Icon'
 import { Avatar, ConfirmDialog, CountUp, PageHeader, useToast } from './ui'
 
@@ -38,7 +39,8 @@ const badgeTone = (v: string) => {
 const PAGE = 15
 const PEOPLE = ['investors', 'employees', 'cattle']
 
-export default function EntityPage({ def }: { def: EntityDef }) {
+export default function EntityPage({ defKey }: { defKey: string }) {
+  const def = entityByKey(defKey) as EntityDef
   const { state, lang, canEdit, add, update, remove } = useStore()
   const toast = useToast()
   const bnNum = state.settings.bnNumerals
@@ -50,8 +52,10 @@ export default function EntityPage({ def }: { def: EntityDef }) {
   const [formOpen, setFormOpen] = useState(false)
   const [deleting, setDeleting] = useState<Rec | null>(null)
   const [shown, setShown] = useState(PAGE)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [bulkDeleting, setBulkDeleting] = useState(false)
 
-  useEffect(() => { setShown(PAGE) }, [query, filterField, filterValue, def.key])
+  useEffect(() => { setShown(PAGE); setSelected(new Set()) }, [query, filterField, filterValue, def.key])
 
   const selectFields = def.fields.filter((f) => f.type === 'select')
   const tableFields = def.fields.filter((f) => f.table)
@@ -76,6 +80,18 @@ export default function EntityPage({ def }: { def: EntityDef }) {
   const totalIsMoney = def.fields.find((f) => f.key === def.totalKey)?.type === 'money'
   const visible = filtered.slice(0, shown)
   const hasFilter = Boolean(query || filterValue)
+  const toggleSelect = (id: string) => setSelected((prev) => {
+    const next = new Set(prev)
+    if (next.has(id)) next.delete(id); else next.add(id)
+    return next
+  })
+  const allVisibleSelected = visible.length > 0 && visible.every((r) => selected.has(r.id))
+  const toggleSelectAll = () => setSelected((prev) => {
+    const next = new Set(prev)
+    if (allVisibleSelected) visible.forEach((r) => next.delete(r.id))
+    else visible.forEach((r) => next.add(r.id))
+    return next
+  })
 
   const exportCsv = () => {
     const header = def.fields.map((f) => fieldLabel(f, lang))
@@ -113,24 +129,20 @@ export default function EntityPage({ def }: { def: EntityDef }) {
           <button className="btn btn-cta" onClick={() => { setEditing(null); setFormOpen(true) }}>
             <Icon name="plus" size={17} /> {t(lang, 'addNew')}
           </button>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-950 px-3.5 py-2 text-xs font-extrabold text-honey-300">
-            <Icon name="eye" size={14} /> {t(lang, 'viewOnly')}
-          </span>
-        )}
+        ) : null}
       </PageHeader>
 
       {/* toolbar */}
       <div className="no-print card rise rise-1 mb-4 p-3 sm:p-3.5">
         <div className="flex flex-wrap items-center gap-2.5">
-          <label className="relative min-w-52 flex-1 sm:max-w-sm">
+          <label className="relative w-full min-w-0 flex-1 sm:w-auto sm:min-w-52 sm:max-w-sm">
             <span className="sr-only">{t(lang, 'search')}</span>
             <Icon name="search" size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" />
             <input className="input !rounded-full !bg-cream/70 pl-10" value={query} onChange={(e) => setQuery(e.target.value)}
               placeholder={t(lang, 'search')} type="search" />
           </label>
           {selectFields.slice(0, 2).map((f) => (
-            <label key={f.key} className="min-w-40 flex-1 sm:flex-none">
+            <label key={f.key} className="min-w-0 flex-1 basis-[calc(50%-0.35rem)] sm:min-w-40 sm:flex-none sm:basis-auto">
               <span className="sr-only">{fieldLabel(f, lang)}</span>
               <select className="input !rounded-full !bg-cream/70 font-semibold"
                 value={filterField === f.key ? filterValue : ''}
@@ -169,12 +181,119 @@ export default function EntityPage({ def }: { def: EntityDef }) {
         )}
       </div>
 
-      {/* table */}
-      <div className="card rise rise-2 overflow-hidden">
+
+      {canEdit && selected.size > 0 && (
+        <div className="no-print sheet-up mb-4 flex flex-wrap items-center gap-2.5 rounded-3xl bg-brand-950 px-4 py-3 text-white shadow-xl">
+          <span className="tnum text-sm font-extrabold">
+            {num(selected.size, lang, bnNum)} {lang === 'bn' ? 'টি বেছে নেওয়া হয়েছে' : 'selected'}
+          </span>
+          <span className="ml-auto flex gap-2">
+            <button className="btn !min-h-10 bg-white/10 !text-[13px] text-white ring-1 ring-white/25 hover:bg-white/20"
+              onClick={() => setSelected(new Set())}>
+              {t(lang, 'cancel')}
+            </button>
+            <button className="btn !min-h-10 bg-gradient-to-b from-red-500 to-red-600 !text-[13px] text-white shadow-lg shadow-red-900/40"
+              onClick={() => setBulkDeleting(true)}>
+              <Icon name="trash" size={15} /> {lang === 'bn' ? 'সব মুছুন' : 'Delete selected'}
+            </button>
+          </span>
+        </div>
+      )}
+
+      {/* mobile card list (tables are hard to use on phones) */}
+      <div className="rise rise-2 space-y-3 sm:hidden">
+        {visible.map((rec) => {
+          const first = tableFields[0]
+          const title = first ? displayValue(def, first, rec, state.data, lang, bnNum) : rec.id
+          const rest = tableFields.slice(1)
+          return (
+            <article key={rec.id} className="card p-4">
+              <div className="flex items-center gap-3">
+                {canEdit && (
+                  <input type="checkbox" checked={selected.has(rec.id)} onChange={() => toggleSelect(rec.id)}
+                    aria-label={lang === 'bn' ? 'বেছে নিন' : 'Select'}
+                    className="h-6 w-6 shrink-0 cursor-pointer accent-[#C2410C]" />
+                )}
+                {PEOPLE.includes(def.key)
+                  ? <Avatar name={title} size={42} />
+                  : <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-700 ring-1 ring-brand-100"><Icon name={def.icon} size={20} /></span>}
+                <h3 className="min-w-0 flex-1 truncate text-base font-extrabold text-brand-950">{title}</h3>
+                {canEdit && (
+                  <span className="flex shrink-0 gap-1.5">
+                    <button className="icon-btn !bg-brand-50" aria-label={t(lang, 'edit')}
+                      onClick={() => { setEditing(rec); setFormOpen(true) }}>
+                      <Icon name="edit" size={17} />
+                    </button>
+                    <button className="icon-btn !bg-red-50 !text-red-600" aria-label={t(lang, 'del')}
+                      onClick={() => setDeleting(rec)}>
+                      <Icon name="trash" size={17} />
+                    </button>
+                  </span>
+                )}
+              </div>
+              {rest.length > 0 && (
+                <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2.5 border-t border-brand-900/[.06] pt-3">
+                  {rest.map((f) => {
+                    const raw = String(rec[f.key] ?? '')
+                    const isBadge = f.type === 'select' && (f.key === 'status' || f.key === 'priority' || f.key === 'condition')
+                    const text = displayValue(def, f, rec, state.data, lang, bnNum)
+                    return (
+                      <div key={f.key} className="min-w-0">
+                        <dt className="text-[11px] font-extrabold uppercase tracking-wide text-stone-400">{fieldLabel(f, lang)}</dt>
+                        <dd className="mt-0.5 truncate text-sm font-bold text-stone-800">
+                          {isBadge && raw ? <span className={`pill ${badgeTone(raw)}`}>{text}</span> : text}
+                        </dd>
+                      </div>
+                    )
+                  })}
+                </dl>
+              )}
+            </article>
+          )
+        })}
+        {filtered.length === 0 && (
+          <div className="card px-5 py-12 text-center">
+            <span className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-[1.4rem] bg-gradient-to-br from-brand-50 to-cream text-brand-600 ring-1 ring-brand-100">
+              <Icon name={def.icon} size={30} />
+            </span>
+            <p className="mx-auto max-w-sm text-sm font-semibold leading-relaxed text-stone-500">
+              {records.length === 0 ? (canEdit ? t(lang, 'noData') : t(lang, 'noDataView')) : t(lang, 'noMatch')}
+            </p>
+            {records.length === 0 && canEdit && (
+              <button className="btn btn-cta mt-5 w-full" onClick={() => { setEditing(null); setFormOpen(true) }}>
+                <Icon name="plus" size={16} /> {t(lang, 'addNew')}
+              </button>
+            )}
+          </div>
+        )}
+        {filtered.length > 0 && (
+          <div className="flex items-center justify-between gap-3 px-1 py-1">
+            <p className="text-[13px] font-bold text-stone-500">
+              {t(lang, 'showing')} <span className="tnum text-brand-900">{num(visible.length, lang, bnNum)}</span>
+              {' '}{t(lang, 'of')} <span className="tnum text-brand-900">{num(filtered.length, lang, bnNum)}</span>
+            </p>
+            {shown < filtered.length && (
+              <button className="btn btn-ghost !min-h-11 !text-[13px]" onClick={() => setShown((x) => x + PAGE)}>
+                <Icon name="chevronDown" size={15} /> {lang === 'bn' ? 'আরও দেখুন' : 'Show more'}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* table (tablet/desktop) */}
+      <div className="card rise rise-2 hidden overflow-hidden sm:block">
         <div className="max-h-[68dvh] overflow-auto">
           <table className="data min-w-[680px]">
             <thead>
               <tr>
+                {canEdit && (
+                  <th className="no-print w-12">
+                    <input type="checkbox" checked={allVisibleSelected} onChange={toggleSelectAll}
+                      aria-label={lang === 'bn' ? 'সব বেছে নিন' : 'Select all'}
+                      className="h-5 w-5 cursor-pointer accent-[#C2410C]" />
+                  </th>
+                )}
                 {tableFields.map((f) => (
                   <th key={f.key} className={f.type === 'money' || f.type === 'number' ? 'num' : ''}>{fieldLabel(f, lang)}</th>
                 ))}
@@ -183,7 +302,14 @@ export default function EntityPage({ def }: { def: EntityDef }) {
             </thead>
             <tbody>
               {visible.map((rec, ri) => (
-                <tr key={rec.id} className="group" style={{ animation: `fadeIn .35s ease ${Math.min(ri, 12) * 30}ms both` }}>
+                <tr key={rec.id} className={`group ${selected.has(rec.id) ? '!bg-brand-50' : ''}`} style={{ animation: `fadeIn .35s ease ${Math.min(ri, 12) * 30}ms both` }}>
+                  {canEdit && (
+                    <td className="no-print">
+                      <input type="checkbox" checked={selected.has(rec.id)} onChange={() => toggleSelect(rec.id)}
+                        aria-label={lang === 'bn' ? 'বেছে নিন' : 'Select'}
+                        className="h-5 w-5 cursor-pointer accent-[#C2410C]" />
+                    </td>
+                  )}
                   {tableFields.map((f, fi) => {
                     const raw = String(rec[f.key] ?? '')
                     const isBadge = f.type === 'select' && (f.key === 'status' || f.key === 'priority' || f.key === 'condition')
@@ -229,7 +355,7 @@ export default function EntityPage({ def }: { def: EntityDef }) {
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={tableFields.length + (canEdit ? 1 : 0)} className="py-16 text-center">
+                  <td colSpan={tableFields.length + (canEdit ? 2 : 0)} className="py-16 text-center">
                     <span className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-[1.4rem] bg-gradient-to-br from-brand-50 to-cream text-brand-600 ring-1 ring-brand-100">
                       <Icon name={def.icon} size={30} />
                     </span>
@@ -268,6 +394,21 @@ export default function EntityPage({ def }: { def: EntityDef }) {
           confirmLabel={t(lang, 'del')} cancelLabel={t(lang, 'cancel')}
           onClose={() => setDeleting(null)}
           onConfirm={() => { remove(def.key, deleting.id); setDeleting(null); toast(t(lang, 'deletedMsg'), 'trash') }}
+        />
+      )}
+
+      {canEdit && bulkDeleting && (
+        <ConfirmDialog
+          title={lang === 'bn' ? 'বেছে নেওয়া রেকর্ড মুছবেন?' : 'Delete selected records?'}
+          body={`${num(selected.size, lang, bnNum)} ${lang === 'bn' ? 'টি রেকর্ড মুছে যাবে। এটা আর ফেরত আনা যাবে না।' : 'records will be deleted. This cannot be undone.'}`}
+          confirmLabel={t(lang, 'del')} cancelLabel={t(lang, 'cancel')}
+          onClose={() => setBulkDeleting(false)}
+          onConfirm={() => {
+            selected.forEach((id) => remove(def.key, id))
+            setSelected(new Set())
+            setBulkDeleting(false)
+            toast(t(lang, 'deletedMsg'), 'trash')
+          }}
         />
       )}
 
@@ -350,7 +491,7 @@ function RecordForm({ def, initial, onClose, onSave }: {
   return (
     <div className="fade-in fixed inset-0 z-[60] grid place-items-end bg-brand-950/60 backdrop-blur-sm sm:place-items-center sm:p-4" role="dialog" aria-modal="true"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <form onSubmit={submit} className="sheet-up flex max-h-[94dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[2rem] bg-[#FFFDF9] shadow-2xl sm:rounded-[2rem]">
+      <form onSubmit={submit} className="sheet-up flex h-[100dvh] max-h-[100dvh] w-full max-w-2xl flex-col overflow-hidden bg-[#FFFDF9] shadow-2xl sm:h-auto sm:max-h-[94dvh] sm:rounded-[2rem]">
         <div className="dark-panel relative shrink-0 overflow-hidden px-6 py-5 sm:px-7">
           <div className="pattern-dots pointer-events-none absolute inset-0 opacity-30 [mask-image:linear-gradient(90deg,black,transparent)]" />
           <div className="relative flex items-center gap-4">
@@ -361,7 +502,7 @@ function RecordForm({ def, initial, onClose, onSave }: {
               <h2 className="font-display truncate text-xl font-black tracking-tight text-white sm:text-2xl">
                 {initial ? t(lang, 'edit') : t(lang, 'addNew')} — {lang === 'bn' ? def.bn : def.en}
               </h2>
-              <p className="text-xs font-semibold text-stone-200/70">{state.settings.farmName}</p>
+              <p className="text-xs font-semibold text-stone-200/70">{farmDisplayName(state.settings.farmName)}</p>
             </div>
             <button type="button" className="icon-btn !text-white hover:!bg-white/10" onClick={onClose} aria-label={t(lang, 'cancel')}>
               <Icon name="x" size={19} />

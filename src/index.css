@@ -245,3 +245,25 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   html { scroll-behavior: auto; }
 }
+
+/* ---------- v6 mobile friendly ---------- */
+html, body { overflow-x: clip; max-width: 100%; }
+body { -webkit-tap-highlight-color: transparent; }
+img, canvas, svg, video { max-width: 100%; }
+h1, h2, h3, p, span, dd, li { overflow-wrap: break-word; }
+@media (max-width: 767px) {
+  body { background-attachment: scroll; }
+  /* 16px inputs stop iOS auto-zoom on focus */
+  .input, select.input, textarea.input { font-size: 16px; min-height: 48px; }
+  .icon-btn { width: 44px; height: 44px; }
+  .chip { min-height: 40px; }
+  .btn { min-height: 46px; }
+  .card { border-radius: 1.25rem; backdrop-filter: none; }
+  .glass { backdrop-filter: blur(8px); }
+  /* cheaper paint on low-end Android */
+  body::before { display: none; }
+  .card-hover:hover { transform: none; }
+}
+@media (hover: none) {
+  .card-hover:hover { transform: none; }
+}

@@ -1,10 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { AuthUser, DataMap, PublicStats, Rec } from './types'
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
-const anon = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
-
-export const supabaseConfigured = Boolean(url && anon && !url.includes('YOUR-PROJECT'))
+import { SUPABASE_ANON as anon, SUPABASE_URL as url, isAdminEmail, supabaseConfigured } from './config'
+export { supabaseConfigured }
 
 let client: SupabaseClient | null = null
 /** Lazily loads @supabase/supabase-js so local mode stays light. */
@@ -82,13 +80,6 @@ export async function currentProfile(): Promise<{ email: string; role: string } 
    security boundary: Supabase Auth + RLS (02_rls.sql,
    03_public_stats.sql) is.
    ============================================================ */
-export const ADMIN_EMAILS: string[] = String(import.meta.env.VITE_ADMIN_EMAILS || '')
-  .split(',')
-  .map((e) => e.trim().toLowerCase())
-  .filter(Boolean)
-
-export const isAdminEmail = (email?: string | null) =>
-  Boolean(email && ADMIN_EMAILS.includes(email.trim().toLowerCase()))
 
 function toAuthUser(u: {
   id: string

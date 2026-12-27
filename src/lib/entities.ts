@@ -1,15 +1,8 @@
 import type { EntityDef, FieldDef } from './types'
+import { SECTORS } from './entityMeta'
 
 const opt = (rows: [string, string, string][]) => rows.map(([value, bn, en]) => ({ value, bn, en }))
 
-export const SECTORS = opt([
-  ['cattle', 'গরু', 'Cattle'],
-  ['poultry', 'মুরগি', 'Poultry'],
-  ['goat', 'ছাগল', 'Goat'],
-  ['crop', 'ফসল', 'Crop'],
-  ['fish', 'মাছ', 'Fish'],
-  ['other', 'অন্যান্য', 'Other'],
-])
 export const METHODS = opt([
   ['cash', 'নগদ', 'Cash'],
   ['bkash', 'বিকাশ', 'bKash'],

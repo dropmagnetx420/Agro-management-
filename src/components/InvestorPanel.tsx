@@ -4,7 +4,7 @@ import { t } from '../lib/i18n'
 import { fmtDate, money, monthLabel, num, pct, todayISO } from '../lib/format'
 import { investorStats, monthlyPL, totals } from '../lib/calc'
 import { AreaChart } from './Charts'
-import { SECTORS } from '../lib/entities'
+import { SECTORS } from '../lib/entityMeta'
 import Icon from './Icon'
 import { Avatar, CountUp, Donut, PageHeader } from './ui'
 

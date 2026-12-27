@@ -5,7 +5,9 @@
 -- Security model:
 --   * anon (no login)        -> NO access at all
 --   * admin                  -> full read/write on farm_records
---   * investor               -> read-only on farm_records
+--   * approved investor      -> read-only on farm_records
+--   * unapproved signup      -> NO farm data (public signup alone
+--                               must never expose the accounts)
 --   * profiles               -> users read their own row; admins read all
 -- The anon key in the frontend is safe ONLY because these policies exist.
 -- Never put the service_role key in the frontend or in Vercel env vars
@@ -14,6 +16,12 @@
 
 alter table public.farm_records enable row level security;
 alter table public.profiles     enable row level security;
+
+-- For databases created before the approval gate existed:
+alter table public.profiles add column if not exists approved boolean not null default false;
+
+-- Approve an investor after they sign up (run in SQL Editor):
+--   update public.profiles set approved = true where email = 'investor@example.com';
 
 -- Helper: is the current auth user an admin?
 create or replace function public.is_admin()
@@ -29,12 +37,27 @@ as $$
 $$;
 
 -- ---------- farm_records ----------
+-- Helper: approved investor (admins always pass via is_admin()).
+create or replace function public.is_approved()
+returns boolean
+language sql
+stable
+security definer set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and (approved or role = 'admin')
+  );
+$$;
+
 drop policy if exists "farm_records_select_authenticated" on public.farm_records;
 create policy "farm_records_select_authenticated"
   on public.farm_records
   for select
   to authenticated
-  using (true);  -- admins and investors can read (investor UI is read-only)
+  using (public.is_admin() or public.is_approved());
+  -- ^ a random Google signup reads NOTHING until the owner approves
+  --   their profile row (approved = true).
 
 drop policy if exists "farm_records_insert_admin" on public.farm_records;
 create policy "farm_records_insert_admin"
@@ -72,8 +95,14 @@ create policy "profiles_update_own_name"
   for update
   to authenticated
   using (id = auth.uid())
-  with check (id = auth.uid() and role = (select role from public.profiles where id = auth.uid()));
-  -- ^ users can edit their profile but cannot promote themselves to admin
+  with check (
+    id = auth.uid()
+    and role = (select role from public.profiles where id = auth.uid())
+    and approved = (select approved from public.profiles where id = auth.uid())
+    and investor_id is not distinct from (select investor_id from public.profiles where id = auth.uid())
+  );
+  -- ^ users can edit their name, but cannot promote themselves to
+  --   admin, approve themselves, or re-link their investor record
 
 drop policy if exists "profiles_admin_all" on public.profiles;
 create policy "profiles_admin_all"

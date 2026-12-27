@@ -4,6 +4,7 @@ import { t } from '../lib/i18n'
 import type { Settings } from '../lib/types'
 import Icon from './Icon'
 import { Avatar, useToast } from './ui'
+import { farmDisplayName, ownerDisplayName } from '../lib/format'
 
 /* Header profile (top-right): everyone can VIEW the farm profile;
    only the owner/admin can change it (store-level guard in
@@ -37,7 +38,7 @@ export default function ProfileMenu({ dark = false }: { dark?: boolean }) {
     : role === 'investor' ? t(lang, 'investorPanel') : t(lang, 'publicViewer')
 
   const rows: { icon: string; label: string; value: string }[] = [
-    { icon: 'user', label: t(lang, 'owner'), value: s.owner },
+    { icon: 'user', label: t(lang, 'owner'), value: ownerDisplayName(s.owner) },
     { icon: 'phone', label: t(lang, 'phone'), value: s.phone },
     { icon: 'mail', label: t(lang, 'email'), value: s.email },
     { icon: 'mapPin', label: t(lang, 'address'), value: s.address },
@@ -65,21 +66,23 @@ export default function ProfileMenu({ dark = false }: { dark?: boolean }) {
             : 'bg-white/85 text-brand-950 ring-brand-900/10 hover:bg-white'
         }`}
       >
-        <Avatar name={s.farmName} size={34} />
-        <span className="hidden max-w-28 truncate text-[13px] font-extrabold sm:block">{t(lang, 'profile')}</span>
-        <Icon name="chevronDown" size={15} className={dark ? 'text-stone-300' : 'text-stone-400'} />
+        <Avatar name={farmDisplayName(s.farmName)} size={34} />
+        <span className="max-w-[5.2rem] truncate text-[13px] font-extrabold min-[420px]:max-w-32">
+          {ownerDisplayName(s.owner)}
+        </span>
+        <Icon name="chevronDown" size={15} className={`hidden min-[420px]:block ${dark ? 'text-stone-300' : 'text-stone-400'}`} />
       </button>
 
       {open && (
         <div role="dialog" aria-label={t(lang, 'farmProfile')}
-          className="card sheet-up absolute right-0 top-full z-[60] mt-2.5 w-[21rem] max-w-[92vw] overflow-hidden">
+          className="card sheet-up fixed inset-x-3 top-[4.25rem] z-[60] max-h-[calc(100dvh-5.5rem)] overflow-hidden sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2.5 sm:w-[21rem] sm:max-w-[92vw]">
           <div className="dark-panel relative px-5 pb-5 pt-6">
             <div className="pattern-dots pointer-events-none absolute inset-0 opacity-25" />
             <div className="relative flex items-center gap-3.5">
-              <Avatar name={s.farmName} size={54} />
+              <Avatar name={farmDisplayName(s.farmName)} size={54} />
               <div className="min-w-0">
-                <p className="font-display truncate text-lg font-black leading-tight text-white">{s.farmName}</p>
-                <p className="truncate text-xs font-semibold text-stone-300/80">{t(lang, 'tagline')}</p>
+                <p className="font-display truncate text-lg font-black leading-tight text-white">{farmDisplayName(s.farmName)}</p>
+                <p className="truncate text-xs font-bold text-honey-300">{ownerDisplayName(s.owner)} · {t(lang, 'tagline')}</p>
                 <span className={`mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-extrabold ${
                   canEdit ? 'bg-honey-500/25 text-honey-300 ring-1 ring-honey-500/50' : 'bg-white/10 text-stone-100 ring-1 ring-white/25'
                 }`}>
@@ -94,7 +97,7 @@ export default function ProfileMenu({ dark = false }: { dark?: boolean }) {
             )}
           </div>
 
-          <div className="max-h-[55dvh] overflow-y-auto px-5 py-4">
+          <div className="max-h-[calc(100dvh-16rem)] overflow-y-auto px-5 py-4 pb-[max(env(safe-area-inset-bottom),1rem)] sm:max-h-[55dvh]">
             {!editing ? (
               <>
                 {s.about.trim() && (
@@ -116,10 +119,6 @@ export default function ProfileMenu({ dark = false }: { dark?: boolean }) {
                     </div>
                   ))}
                 </dl>
-                <p className="mt-4 flex items-start gap-2 rounded-xl bg-cream px-3 py-2.5 text-xs font-semibold leading-relaxed text-stone-500 ring-1 ring-[#E2D8C9]">
-                  <Icon name="lock" size={14} className="mt-0.5 shrink-0 text-honey-700" />
-                  {t(lang, 'profileViewNote')}
-                </p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {canEdit && (
                     <button className="btn btn-primary flex-1"

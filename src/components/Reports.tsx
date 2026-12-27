@@ -1,9 +1,9 @@
 import { useMemo } from 'react'
 import { useStore } from '../lib/store'
 import { t } from '../lib/i18n'
-import { downloadCSV, money, monthLabel, pct, todayISO } from '../lib/format'
+import { downloadCSV, farmDisplayName, money, monthLabel, pct, todayISO } from '../lib/format'
 import { investorStats, monthlyPL, sectorPL, totals } from '../lib/calc'
-import { SECTORS } from '../lib/entities'
+import { SECTORS } from '../lib/entityMeta'
 import Icon from './Icon'
 import { Avatar, CountUp, PageHeader } from './ui'
 
@@ -35,12 +35,12 @@ export default function Reports() {
   return (
     <div className="space-y-5 sm:space-y-6">
       <div className="hidden print:block">
-        <p className="font-display text-2xl font-black text-brand-700">{state.settings.farmName}</p>
+        <p className="font-display text-2xl font-black text-brand-700">{farmDisplayName(state.settings.farmName)}</p>
         <p className="text-sm text-stone-600">{t(lang, 'tagline')} · bishwasagro.com · {state.settings.address}{state.settings.phone ? ` · ${state.settings.phone}` : ''}</p>
         <hr className="my-4 border-brand-200" />
       </div>
       <PageHeader icon="chart" title={t(lang, 'reports')}
-        sub={`${state.settings.farmName} · ${state.settings.address} · ${state.settings.phone}`}>
+        sub={`${farmDisplayName(state.settings.farmName)} · ${state.settings.address} · ${state.settings.phone}`}>
         <button className="btn btn-cta" onClick={() => window.print()}>
           <Icon name="printer" size={17} /> {t(lang, 'print')}
         </button>

@@ -1,10 +1,15 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { StoreProvider, useStore } from './lib/store'
 import { t, type TKey } from './lib/i18n'
-import { ENTITIES, entityByKey } from './lib/entities'
+import { ENTITY_META } from './lib/entityMeta'
+import { slowConnection } from './lib/config'
 import Icon from './components/Icon'
-import { ToastProvider, useToast } from './components/ui'
-import ProfileMenu from './components/ProfileMenu'
+import { ToastProvider, useToast } from './components/toast'
+const ProfileMenu = lazy(() => import('./components/ProfileMenu'))
+const SearchPalette = lazy(() => import('./components/SearchPalette'))
+import { SearchTrigger } from './components/SearchTrigger'
+import { farmDisplayName, ownerDisplayName } from './lib/format'
+import Footer from './components/Footer'
 
 /* Page-level code splitting: the shell loads first, each page is its own
    chunk fetched on navigation (or prefetched on nav hover/focus). */
@@ -29,6 +34,7 @@ const Settings = lazy(pageLoaders.settings)
 
 const prefetched = new Set<string>()
 function prefetchPage(page: string) {
+  if (slowConnection()) return // save data on 2G/3G / data-saver
   const key = page in pageLoaders ? page : 'entity'
   if (prefetched.has(key)) return
   prefetched.add(key)
@@ -91,7 +97,7 @@ function Shell() {
   })
   const [page, setPage] = useState('dashboard')
   const [menuOpen, setMenuOpen] = useState(false)
-  const [globalQuery, setGlobalQuery] = useState('')
+  const [paletteOpen, setPaletteOpen] = useState(false)
 
   useEffect(() => {
     const onHash = () => {
@@ -131,14 +137,27 @@ function Shell() {
 
   const go = (p: string) => { setPage(p); setMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }
 
-  const searchResults = useMemo(() => {
-    const q = globalQuery.trim().toLowerCase()
-    if (q.length < 2) return []
-    return ENTITIES.filter((e) =>
-      e.bn.includes(q) || e.en.toLowerCase().includes(q) ||
-      (state.data[e.key] || []).some((r) => Object.values(r).join(' ').toLowerCase().includes(q)),
-    ).slice(0, 6)
-  }, [globalQuery, state.data])
+  /* ⌘K / Ctrl+K opens the command-palette search. */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setPaletteOpen((o) => !o)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  /* Home-page search hands over its target module via sessionStorage. */
+  useEffect(() => {
+    if (route !== 'app') return
+    try {
+      const target = sessionStorage.getItem('biswas-agro-target-page')
+      if (target) { sessionStorage.removeItem('biswas-agro-target-page'); setPage(target) }
+    } catch { /* noop */ }
+  }, [route])
+
 
   if (route === 'home') return <Suspense fallback={<div className="min-h-dvh" />}><Home /></Suspense>
   if (route === 'login') return <Suspense fallback={<div className="dark-panel min-h-dvh" />}><Login /></Suspense>
@@ -154,7 +173,7 @@ function Shell() {
   }
 
   const isInvestor = role !== 'admin'
-  const def = entityByKey(page)
+  const def = ENTITY_META.find((e) => e.key === page)
 
   const navItem = (key: string, icon: string, label: string, badge?: number) => (
     <button key={key} onClick={() => go(key)} aria-current={page === key ? 'page' : undefined}
@@ -176,7 +195,7 @@ function Shell() {
       <div className="relative flex items-center gap-3 px-5 pb-5 pt-6">
         <LogoMark />
         <div className="min-w-0">
-          <p className="font-display truncate text-[1.15rem] font-black leading-tight text-white">{state.settings.farmName}</p>
+          <p className="font-display truncate text-[1.15rem] font-black leading-tight text-white">{farmDisplayName(state.settings.farmName)}</p>
           <p className="truncate text-[11px] font-semibold text-stone-300/70">{t(lang, 'appTag')}</p>
         </div>
       </div>
@@ -193,7 +212,7 @@ function Shell() {
               {t(lang, g.label)}
             </p>
             <div className="space-y-1">
-              {ENTITIES.filter((e) => e.group === g.key).map((e) =>
+              {ENTITY_META.filter((e) => e.group === g.key).map((e) =>
                 navItem(e.key, e.icon, lang === 'bn' ? e.bn : e.en, (state.data[e.key] || []).length),
               )}
             </div>
@@ -215,14 +234,13 @@ function Shell() {
             </p>
           </div>
           <p className="mt-1 text-xs font-medium text-stone-200/70">
-            {canEdit ? t(lang, 'adminPanel') : role === 'investor' ? t(lang, 'investorPanel') : t(lang, 'publicViewer')} · {state.settings.owner}
+            {canEdit ? t(lang, 'adminPanel') : role === 'investor' ? t(lang, 'investorPanel') : t(lang, 'publicViewer')} · {ownerDisplayName(state.settings.owner)}
           </p>
-          <span className={`mt-2.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-extrabold ${
-            canEdit ? 'bg-honey-500/20 text-honey-300 ring-1 ring-honey-500/40' : 'bg-white/10 text-stone-100 ring-1 ring-white/20'
-          }`}>
-            <Icon name={canEdit ? 'shield' : 'eye'} size={12} />
-            {canEdit ? `${t(lang, 'ownerAdmin')} · ${t(lang, 'fullControl')}` : t(lang, 'viewOnly')}
-          </span>
+          {canEdit && (
+            <span className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-honey-500/20 px-2.5 py-1 text-[11px] font-extrabold text-honey-300 ring-1 ring-honey-500/40">
+              <Icon name="shield" size={12} /> {t(lang, 'ownerAdmin')}
+            </span>
+          )}
           <div className="mt-3 grid grid-cols-2 gap-2">
             <a href="#/"
               className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-white/10 px-2 text-[12.5px] font-bold text-white transition hover:bg-white/20 active:scale-95">
@@ -273,70 +291,52 @@ function Shell() {
       )}
 
       <header className="no-print sticky top-0 z-30 border-b border-brand-900/[.07] bg-cream/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[1440px] items-center gap-2 px-4 py-3 sm:gap-3 sm:px-6">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
           <button className="icon-btn !h-11 !w-11 rounded-2xl bg-white/80 shadow-sm ring-1 ring-brand-900/10 lg:hidden" aria-label={t(lang, 'menu')} onClick={() => setMenuOpen(true)}>
             <Icon name="menu" size={22} />
           </button>
           <div className="flex min-w-0 items-center gap-2.5 lg:hidden">
             <LogoMark size={38} />
-            <span className="font-display truncate text-base font-black text-brand-950">{state.settings.farmName}</span>
+            <span className="font-display max-w-[9rem] truncate text-base font-black text-brand-950 min-[420px]:max-w-none">{farmDisplayName(state.settings.farmName)}</span>
           </div>
 
-          <div className="relative ml-auto hidden w-full max-w-md sm:block">
-              <Icon name="search" size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" />
-              <input className="input !min-h-11 !rounded-full !bg-white/85 pl-10 pr-4 shadow-sm" type="search" value={globalQuery}
-                onChange={(e) => setGlobalQuery(e.target.value)}
-                placeholder={t(lang, 'search')} aria-label={t(lang, 'search')} />
-              {searchResults.length > 0 && (
-                <ul className="card sheet-up absolute inset-x-0 top-full z-40 mt-2 overflow-hidden p-1.5">
-                  {searchResults.map((e) => (
-                    <li key={e.key}>
-                      <button className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold text-brand-950 transition hover:bg-brand-50"
-                        onClick={() => { go(e.key); setGlobalQuery('') }}>
-                        <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-50 text-brand-700">
-                          <Icon name={e.icon} size={16} />
-                        </span>
-                        {lang === 'bn' ? e.bn : e.en}
-                        <Icon name="chevronRight" size={15} className="ml-auto text-stone-300" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
+          <div className="ml-auto hidden min-w-0 flex-1 justify-end sm:flex">
+            <SearchTrigger onOpen={() => setPaletteOpen(true)} />
           </div>
 
-          <span className={`hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-extrabold ring-1 md:inline-flex ${
-            canEdit ? 'bg-brand-950 text-honey-300 ring-brand-950' : 'bg-honey-500/15 text-honey-700 ring-honey-500/40'
-          }`}>
-            <Icon name={canEdit ? 'shield' : 'eye'} size={13} />
-            {canEdit ? t(lang, 'ownerAdmin') : t(lang, 'viewOnly')}
-          </span>
           <span className={`hidden items-center gap-2 rounded-full px-3 py-1.5 text-[11px] font-extrabold ring-1 lg:inline-flex ${supabaseConfigured ? 'bg-success/10 text-success ring-success/30' : 'bg-amber-50 text-amber-800 ring-amber-200'}`}>
             <span className={`h-2 w-2 rounded-full ${supabaseConfigured ? 'live-dot bg-honey-500' : 'bg-amber-500'}`} />
             {supabaseConfigured ? t(lang, 'supabaseOn') : t(lang, 'localMode')}
           </span>
 
-          <div className="ml-auto flex rounded-full bg-brand-950/[.06] p-1 text-sm font-extrabold ring-1 ring-brand-900/10 sm:ml-0" role="group" aria-label={t(lang, 'language')}>
+          <span className="ml-auto sm:hidden">
+            <SearchTrigger compact onOpen={() => setPaletteOpen(true)} />
+          </span>
+          <div className="flex rounded-full bg-brand-950/[.06] p-1 text-[13px] font-extrabold ring-1 ring-brand-900/10 sm:text-sm" role="group" aria-label={t(lang, 'language')}>
             {(['bn', 'en'] as const).map((l) => (
               <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l}
-                className={`min-h-9 rounded-full px-3.5 transition active:scale-95 ${lang === l ? 'bg-gradient-to-b from-brand-700 to-brand-950 text-white shadow' : 'text-brand-800 hover:bg-white/70'}`}>
+                className={`min-h-9 rounded-full px-2.5 transition active:scale-95 sm:px-3.5 ${lang === l ? 'bg-gradient-to-b from-brand-700 to-brand-950 text-white shadow' : 'text-brand-800 hover:bg-white/70'}`}>
                 {l === 'bn' ? 'বাংলা' : 'EN'}
               </button>
             ))}
           </div>
-          <ProfileMenu />
+          <Suspense fallback={<span className="h-11 w-11 shrink-0 rounded-full bg-white/70 ring-1 ring-brand-900/10" aria-hidden="true" />}><ProfileMenu /></Suspense>
         </div>
       </header>
 
-      <main key={page + role} className="page-in mx-auto max-w-[1440px] px-4 pb-32 pt-5 sm:px-6 sm:pt-7 lg:pb-14">
+      <main key={page + role} className="page-in mx-auto max-w-[1440px] px-3.5 pb-[calc(8.5rem+env(safe-area-inset-bottom))] pt-4 min-[400px]:px-4 sm:px-6 sm:pt-7 lg:pb-14">
         <Suspense fallback={<PageSkeleton />}>
           {page === 'dashboard' && <Dashboard go={go} />}
           {page === 'investor' && <InvestorPanel />}
           {page === 'reports' && <Reports />}
           {page === 'settings' && <Settings />}
-          {def && <EntityPage key={def.key} def={def} />}
+          {def && <EntityPage key={def.key} defKey={def.key} />}
         </Suspense>
       </main>
+
+      <div className="pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-0">
+        <Footer compact />
+      </div>
 
       <nav className="no-print fixed inset-x-3 bottom-3 z-40 lg:hidden" aria-label="Mobile">
         <div className="dark-panel grad-border mx-auto grid max-w-lg rounded-[1.6rem] px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 shadow-2xl shadow-brand-950/50"
@@ -361,6 +361,11 @@ function Shell() {
           ))}
         </div>
       </nav>
+      {paletteOpen && (
+        <Suspense fallback={null}>
+          <SearchPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} onNavigate={go} />
+        </Suspense>
+      )}
     </div>
   )
 }

@@ -1,15 +1,16 @@
 import { useRef, useState } from 'react'
 import { useStore } from '../lib/store'
 import { t } from '../lib/i18n'
-import { downloadJSON, todayISO } from '../lib/format'
-import { publishPublicStats, pullAll, pushAll, supabaseConfigured } from '../lib/supabase'
+import { downloadJSON, farmDisplayName, todayISO } from '../lib/format'
+import { publishPublicStats, pushAll, supabaseConfigured } from '../lib/supabase'
 import { publicStats } from '../lib/calc'
-import type { AppState, Lang } from '../lib/types'
+import type { Lang } from '../lib/types'
+import { MAX_IMPORT_BYTES, validateImport } from '../lib/validate'
 import Icon from './Icon'
 import { PageHeader, useToast } from './ui'
 
 export default function Settings() {
-  const { state, lang, canEdit, updateSettings, replaceAll, eraseAll } = useStore()
+  const { state, lang, role, canEdit, updateSettings, replaceAll, eraseAll, pullRemote } = useStore()
   const s = state.settings
   const fileRef = useRef<HTMLInputElement>(null)
   const [msg, setMsg] = useState('')
@@ -21,9 +22,10 @@ export default function Settings() {
   const importFile = async (file: File) => {
     if (!canEdit) return
     try {
-      const parsed = JSON.parse(await file.text()) as AppState
-      if (!parsed || typeof parsed !== 'object' || !parsed.data || !parsed.settings) throw new Error('bad')
-      replaceAll(parsed)
+      if (file.size > MAX_IMPORT_BYTES) throw new Error('too-large')
+      const clean = validateImport(JSON.parse(await file.text()) as unknown)
+      if (!clean) throw new Error('bad')
+      replaceAll(clean)
       flash(t(lang, 'importDone'))
     } catch {
       flash(t(lang, 'importFail'))
@@ -31,15 +33,15 @@ export default function Settings() {
   }
 
   const sync = async (dir: 'push' | 'pull') => {
-    if (!canEdit) return
+    if (dir === 'push' && !canEdit) return
+    if (dir === 'pull' && role !== 'admin' && role !== 'investor') return
     setBusy(true)
     try {
       if (dir === 'push') {
         await pushAll(state.data)
         await publishPublicStats(publicStats(state.data, todayISO(), state.settings))
       } else {
-        const remote = await pullAll()
-        replaceAll({ ...state, data: { ...state.data, ...remote } })
+        await pullRemote()
       }
       flash(t(lang, 'syncOk'))
     } catch (err) {
@@ -60,19 +62,8 @@ export default function Settings() {
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      <PageHeader icon="settings" title={t(lang, 'settings')} sub={`${s.farmName} · ${s.address}`}>
-        {!canEdit && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-950 px-3.5 py-2 text-xs font-extrabold text-honey-300">
-            <Icon name="eye" size={14} /> {t(lang, 'viewOnly')}
-          </span>
-        )}
+      <PageHeader icon="settings" title={t(lang, 'settings')} sub={`${farmDisplayName(s.farmName)} · ${s.address}`}>
       </PageHeader>
-
-      {!canEdit && (
-        <p className="rise flex items-center gap-2.5 rounded-2xl bg-brand-50 px-4 py-3.5 text-sm font-bold text-brand-900 ring-1 ring-brand-100" role="status">
-          <Icon name="lock" size={17} className="shrink-0 text-honey-700" /> {t(lang, 'viewOnlyNote')}
-        </p>
-      )}
 
       {msg && (
         <p className="rise grad-border flex items-center gap-2.5 rounded-2xl bg-gradient-to-r from-brand-800 to-brand-950 px-4 py-3.5 text-sm font-bold text-white shadow-lg" role="status">{msg}</p>
@@ -92,7 +83,6 @@ export default function Settings() {
             <label className="label" htmlFor="set-about">{t(lang, 'aboutFarm')}</label>
             <textarea id="set-about" className="input" rows={3} value={s.about} disabled={!canEdit}
               onChange={(e) => updateSettings({ about: e.target.value })} />
-            <p className="mt-1.5 text-xs font-semibold text-stone-400">{t(lang, 'profileViewNote')}</p>
           </div>
           <div>
             <label className="label" htmlFor="set-lang">{t(lang, 'language')}</label>
@@ -125,11 +115,13 @@ export default function Settings() {
         <span className={`mb-4 inline-block rounded-full px-3 py-1 text-xs font-extrabold ${supabaseConfigured ? 'bg-success/10 text-success' : 'bg-amber-100 text-amber-800'}`}>
           {supabaseConfigured ? t(lang, 'supabaseOn') : t(lang, 'localMode')}
         </span>
-        {supabaseConfigured && canEdit && (
+        {supabaseConfigured && (role === 'admin' || role === 'investor') && (
           <div className="flex flex-wrap gap-2">
-            <button className="btn btn-primary" disabled={busy} onClick={() => sync('push')}>
-              <Icon name="upload" size={16} /> {busy ? t(lang, 'syncing') : t(lang, 'syncPush')}
-            </button>
+            {canEdit && (
+              <button className="btn btn-primary" disabled={busy} onClick={() => sync('push')}>
+                <Icon name="upload" size={16} /> {busy ? t(lang, 'syncing') : t(lang, 'syncPush')}
+              </button>
+            )}
             <button className="btn btn-ghost" disabled={busy} onClick={() => sync('pull')}>
               <Icon name="download" size={16} /> {busy ? t(lang, 'syncing') : t(lang, 'syncPull')}
             </button>
@@ -139,10 +131,17 @@ export default function Settings() {
 
       <section className="card rise rise-2 p-5 sm:p-7">
         <h2 className="font-display mb-5 text-lg font-black tracking-tight text-brand-950 sm:text-xl">{t(lang, 'backup')}</h2>
+        <p className="mb-4 max-w-2xl text-sm leading-relaxed text-stone-500">
+          {lang === 'bn'
+            ? 'ব্যাকআপ ফাইলে খামারের সব হিসাব থাকে — নিরাপদ জায়গায় রাখুন, অপরিচিত কাউকে পাঠাবেন না।'
+            : 'A backup file contains all farm accounts — keep it somewhere safe and do not send it to strangers.'}
+        </p>
         <div className="flex flex-wrap gap-2">
-          <button className="btn btn-ghost" onClick={() => downloadJSON(`biswas-agro-backup-${todayISO()}.json`, state)}>
-            <Icon name="download" size={16} /> {t(lang, 'exportJson')}
-          </button>
+          {canEdit && (
+            <button className="btn btn-ghost" onClick={() => downloadJSON(`biswas-agro-backup-${todayISO()}.json`, state)}>
+              <Icon name="download" size={16} /> {t(lang, 'exportJson')}
+            </button>
+          )}
           {canEdit && (
             <button className="btn btn-ghost" onClick={() => fileRef.current?.click()}>
               <Icon name="upload" size={16} /> {t(lang, 'importJson')}

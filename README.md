@@ -97,7 +97,9 @@ bun run build      # production build -> dist/
 
 1. **অ্যাডমিন Gmail:** env-এ `VITE_ADMIN_EMAILS=আপনার@gmail.com` (একাধিক হলে কমা দিয়ে)। এই Gmail দিয়ে `#/fijir`-এ ঢুকলেই অ্যাডমিন প্যানেল; অন্য সবাই বিনিয়োগকারী (শুধু দেখা)। চাইলে `profiles` টেবিলেও `role = 'admin'` করা যায়:
    ```sql
-   update public.profiles set role = 'admin' where email = 'owner@gmail.com';
+   update public.profiles set role = 'admin', approved = true where email = 'owner@gmail.com';
+   -- Investor approve (signup alone cannot read farm data):
+   update public.profiles set approved = true where email = 'investor@example.com';
    ```
 2. **Google provider:** Supabase **Authentication → Providers → Google** enable করুন — Google Cloud Console থেকে OAuth client ID/secret বসান, Supabase-এর দেওয়া callback URL Google-এ authorized redirect হিসেবে যোগ করুন।
 3. **Redirect URL:** Supabase **Authentication → URL Configuration**-এ Site URL = আপনার লাইভ ঠিকানা (যেমন `https://dropmagnetx420.github.io/Agro-management-/` বা Vercel ডোমেইন), Redirect URLs-এ একই ঠিকানা `/**`সহ যোগ করুন।
@@ -157,3 +159,12 @@ supabase/
 ---
 
 FS Foisal Studios · বিশ্বাস এগ্রো
+
+
+## Security notes (v6 audit)
+
+- **Investor approval gate:** public signup alone cannot read farm records. After an investor signs up, the owner approves them: `update public.profiles set approved = true where email = 'investor@example.com';` (RLS in `02_rls.sql`). Users cannot promote/approve/re-link themselves.
+- **Local PIN:** PBKDF2-SHA256 (120k iterations, salted), 5 failed attempts → escalating lockout (5–60 min), session expires after 8 hours. Device lock only — Supabase Auth + RLS is the production boundary.
+- **Import/CSV:** backup import is size-capped (5 MB) and schema-validated (allowlisted entities/settings, no prototype pollution); CSV export neutralizes spreadsheet formula injection.
+- **Headers:** CSP + referrer policy via `<meta>` (GitHub Pages cannot set headers). On Vercel/Netlify, also set real `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `Referrer-Policy` headers.
+- **Secrets:** only the Supabase `anon` key belongs in the frontend (safe with RLS). Never put `service_role` in `VITE_` env vars.

@@ -63,7 +63,9 @@ export const uid = () =>
 
 export function downloadCSV(filename: string, rows: (string | number)[][]) {
   const esc = (v: string | number) => {
-    const s = String(v ?? '')
+    let s = String(v ?? '')
+    // CSV formula injection: neutralize cells Excel/Sheets would run.
+    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
   }
   const csv = '﻿' + rows.map((r) => r.map(esc).join(',')).join('\n')
@@ -83,3 +85,8 @@ export function downloadJSON(filename: string, obj: unknown) {
   a.click()
   URL.revokeObjectURL(url)
 }
+
+/** Display names never render blank: fall back to the brand defaults
+    if settings were cleared, so the farm/owner name is always visible. */
+export const farmDisplayName = (name?: string) => (name || '').trim() || 'বিশ্বাস এগ্রো'
+export const ownerDisplayName = (name?: string) => (name || '').trim() || 'ফয়সাল'

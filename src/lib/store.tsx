@@ -1,12 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { AppState, AuthUser, Lang, Rec, Role, Settings } from './types'
-import { ENTITIES } from './entities'
-import { publicStats } from './calc'
+import { ENTITY_KEYS } from './entityMeta'
 import { todayISO } from './format'
-import {
-  deleteRemote, publishPublicStats, resolveRole, signOut as supabaseSignOut,
-  supabaseConfigured, watchAuth,
-} from './supabase'
+import { supabaseConfigured } from './config'
+import { ensureEnLoaded } from './i18n'
 import { isLocalAdminUnlocked, lockLocalAdmin } from './localAdmin'
 
 /* Production storage: starts completely empty — no sample data.
@@ -27,7 +24,7 @@ const DEFAULT_SETTINGS: Settings = {
 
 function emptyState(): AppState {
   const data: AppState['data'] = {}
-  for (const e of ENTITIES) data[e.key] = []
+  for (const k of ENTITY_KEYS) data[k] = []
   return { data, settings: { ...DEFAULT_SETTINGS } }
 }
 
@@ -37,7 +34,7 @@ function load(): AppState {
     if (raw) {
       const parsed = JSON.parse(raw) as AppState
       if (parsed && parsed.data && parsed.settings) {
-        for (const e of ENTITIES) parsed.data[e.key] ||= []
+        for (const k of ENTITY_KEYS) parsed.data[k] ||= []
         parsed.settings = { ...DEFAULT_SETTINGS, ...parsed.settings }
         return parsed
       }
@@ -64,6 +61,7 @@ interface Store {
   update: (entity: string, rec: Rec) => void
   remove: (entity: string, id: string) => void
   replaceAll: (next: AppState) => void
+  pullRemote: () => Promise<number>
   eraseAll: () => void
   supabaseConfigured: boolean
 }
@@ -93,8 +91,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* storage full */ }
   }, [state])
 
+  const [, setEnTick] = useState(0)
   useEffect(() => {
     document.documentElement.lang = state.settings.lang
+    if (state.settings.lang === 'en') {
+      void ensureEnLoaded().then(() => setEnTick((x) => x + 1)).catch(() => undefined)
+    }
   }, [state.settings.lang])
 
   /* Supabase Auth: role from admin email allowlist / profiles, never self-selected. */
@@ -102,25 +104,45 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!supabaseConfigured) return
     let alive = true
     let unsub = () => undefined as void
-    void watchAuth(async (u) => {
-      if (!alive) return
-      setUser(u)
-      if (u) {
-        const r = await resolveRole(u).catch(() => 'investor' as const)
-        if (alive) setAuthRole(r)
-      } else {
-        setAuthRole(null)
-      }
-      if (alive) setAuthReady(true)
-    }).then((fn) => { unsub = fn })
+    void import('./supabase').then(({ watchAuth, resolveRole }) =>
+      watchAuth(async (u) => {
+        if (!alive) return
+        setUser(u)
+        if (u) {
+          const r = await resolveRole(u).catch(() => 'investor' as const)
+          if (alive) setAuthRole(r)
+        } else {
+          setAuthRole(null)
+        }
+        if (alive) setAuthReady(true)
+      }),
+    ).then((fn) => { unsub = fn })
     return () => { alive = false; unsub() }
   }, [])
+
+  /* Authenticated users get fresh remote data on login (read-only
+     for investors; RLS-approved rows only). */
+  const pulledFor = useRef<string>('')
+  useEffect(() => {
+    if (!supabaseConfigured || !user || (authRole !== 'admin' && authRole !== 'investor')) return
+    if (pulledFor.current === user.id) return
+    pulledFor.current = user.id
+    void Promise.all([import('./supabase'), import('./validate')])
+      .then(async ([{ pullAll }, { validateRemoteData }]) => {
+        const remote = validateRemoteData(await pullAll())
+        setState((s) => ({ ...s, data: remote }))
+      })
+      .catch(() => undefined)
+  }, [user, authRole])
 
   /* Keep the public home snapshot fresh when the admin changes data. */
   useEffect(() => {
     if (!supabaseConfigured || role !== 'admin') return
     const id = window.setTimeout(() => {
-      void publishPublicStats(publicStats(state.data, todayISO(), state.settings)).catch(() => undefined)
+      void Promise.all([import('./supabase'), import('./calc')])
+        .then(([{ publishPublicStats }, { publicStats }]) =>
+          publishPublicStats(publicStats(state.data, todayISO(), state.settings)))
+        .catch(() => undefined)
     }, 2000)
     return () => window.clearTimeout(id)
   }, [state, role])
@@ -141,7 +163,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setLocalAdmin(false)
     setPublicView(false)
     persistSession(false, investorId)
-    if (supabaseConfigured) await supabaseSignOut().catch(() => undefined)
+    if (supabaseConfigured) await import('./supabase').then((m) => m.signOut()).catch(() => undefined)
     setUser(null)
     setAuthRole(null)
   }, [investorId, persistSession])
@@ -178,15 +200,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     remove: (entity, id) => {
       if (!canEdit) return
       setState((s) => ({ ...s, data: { ...s.data, [entity]: (s.data[entity] || []).filter((r) => r.id !== id) } }))
-      if (supabaseConfigured) void deleteRemote(id).catch(() => undefined)
+      if (supabaseConfigured) void import('./supabase').then((m) => m.deleteRemote(id)).catch(() => undefined)
     },
     replaceAll: (next) => {
       if (!canEdit) return
-      for (const e of ENTITIES) next.data[e.key] ||= []
+      for (const k of ENTITY_KEYS) next.data[k] ||= []
       next.settings = { ...DEFAULT_SETTINGS, ...next.settings }
       setState(next)
     },
     eraseAll: () => { if (!canEdit) return; setState((s) => ({ ...emptyState(), settings: s.settings })) },
+    /* Read-only sync: authenticated admin/investor may pull remote
+       records (RLS decides what they can read). Public visitors and
+       local mode cannot. This never writes to the database. */
+    pullRemote: async () => {
+      if (!supabaseConfigured || (role !== 'admin' && role !== 'investor')) return 0
+      const [{ pullAll }, { validateRemoteData }] = await Promise.all([
+        import('./supabase'), import('./validate'),
+      ])
+      const remote = validateRemoteData(await pullAll())
+      const count = Object.values(remote).reduce((n, rows) => n + rows.length, 0)
+      setState((s) => ({ ...s, data: remote }))
+      return count
+    },
     supabaseConfigured,
   }), [state, role, canEdit, user, authReady, investorId, enterPublic, enterLocalAdmin, logout, setInvestorId])
 

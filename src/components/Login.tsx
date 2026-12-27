@@ -1,13 +1,14 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { Suspense, lazy, useEffect, useState, type FormEvent } from 'react'
 import { useStore } from '../lib/store'
 import { t } from '../lib/i18n'
 import {
   sendMagicLink, sendPhoneOtp, signInWithEmail, signInWithGoogle,
   signUpWithEmail, supabaseConfigured, verifyPhoneOtp,
 } from '../lib/supabase'
-import { hasLocalPin, setLocalPin, verifyLocalPin } from '../lib/localAdmin'
+import { hasLocalPin, pinLockRemainingMs, setLocalPin, verifyLocalPin } from '../lib/localAdmin'
 import Icon from './Icon'
-import ProfileMenu from './ProfileMenu'
+import { farmDisplayName, ownerDisplayName } from '../lib/format'
+const ProfileMenu = lazy(() => import('./ProfileMenu'))
 
 /* Login / signup + the owner-only /fijir gate.
    Role is NEVER self-selected: admin = allowlisted Gmail (deploy-time
@@ -62,7 +63,13 @@ function AuthForms({ redirectHash }: { redirectHash: string }) {
     setBusy(true); setErr(''); setMsg('')
     try { setMsg(await fn()) } catch (e) {
       console.error(e)
-      setErr(e instanceof Error && e.message ? e.message : t(lang, 'authFailed'))
+      const m = e instanceof Error ? e.message : ''
+      // Generic message; only surface safe, actionable provider hints.
+      setErr(/invalid login|invalid credentials/i.test(m)
+        ? (lang === 'bn' ? 'ইমেইল/পাসওয়ার্ড মেলেনি।' : 'Email or password did not match.')
+        : /rate limit|too many/i.test(m)
+          ? (lang === 'bn' ? 'অনেকবার চেষ্টা করা হয়েছে। একটু পর আবার চেষ্টা করুন।' : 'Too many attempts. Please wait and try again.')
+          : t(lang, 'authFailed'))
     } finally { setBusy(false) }
   }
 
@@ -120,7 +127,7 @@ function AuthForms({ redirectHash }: { redirectHash: string }) {
         <form onSubmit={onEmail} className="space-y-3.5">
           <div>
             <label className="label" htmlFor="auth-email">{t(lang, 'email')}</label>
-            <input id="auth-email" className="input" type="email" required autoComplete="email"
+            <input id="auth-email" className="input" type="email" required autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck={false}
               value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@gmail.com" />
           </div>
           <div>
@@ -165,13 +172,13 @@ function AuthForms({ redirectHash }: { redirectHash: string }) {
         >
           <div>
             <label className="label" htmlFor="auth-phone">{t(lang, 'phone')}</label>
-            <input id="auth-phone" className="input" type="tel" required autoComplete="tel"
+            <input id="auth-phone" className="input" type="tel" required autoComplete="tel" inputMode="tel"
               value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+8801XXXXXXXXX" />
           </div>
           {otpSent && (
             <div>
               <label className="label" htmlFor="auth-otp">{t(lang, 'otpCode')}</label>
-              <input id="auth-otp" className="input tnum" inputMode="numeric" required
+              <input id="auth-otp" className="input tnum" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" required
                 value={otp} onChange={(e) => setOtp(e.target.value)} placeholder="123456" />
             </div>
           )}
@@ -183,7 +190,7 @@ function AuthForms({ redirectHash }: { redirectHash: string }) {
 
       <div className="mt-6 flex items-center gap-3" aria-hidden="true">
         <span className="h-px flex-1 bg-brand-900/10" />
-        <span className="text-xs font-extrabold uppercase tracking-widest text-stone-400">{t(lang, 'viewOnly')}</span>
+        <span className="text-xs font-extrabold uppercase tracking-widest text-stone-400">{lang === 'bn' ? 'অথবা' : 'Or'}</span>
         <span className="h-px flex-1 bg-brand-900/10" />
       </div>
       <button
@@ -207,23 +214,23 @@ function AuthShell({ title, sub, children }: { title: string; sub: string; child
             <Icon name="sprout" size={22} />
           </span>
           <span className="min-w-0">
-            <span className="font-display block truncate text-base font-black leading-tight">{state.settings.farmName}</span>
-            <span className="block truncate text-[11px] font-semibold text-stone-300/80">{t(lang, 'tagline')}</span>
+            <span className="font-display block truncate text-base font-black leading-tight">{farmDisplayName(state.settings.farmName)}</span>
+            <span className="block truncate text-[11px] font-bold text-honey-300">{ownerDisplayName(state.settings.owner)} · {t(lang, 'tagline')}</span>
           </span>
         </a>
         <div className="ml-auto flex items-center gap-2">
           <LangToggle dark />
-          <ProfileMenu dark />
+          <Suspense fallback={<span className="h-11 w-11 shrink-0 rounded-full bg-white/10 ring-1 ring-white/20" aria-hidden="true" />}><ProfileMenu dark /></Suspense>
         </div>
       </header>
-      <main className="relative z-10 mx-auto grid max-w-6xl items-center gap-8 px-4 pb-16 pt-6 sm:px-6 lg:grid-cols-[1.05fr_.95fr] lg:pt-12">
+      <main className="relative z-10 mx-auto grid max-w-6xl items-center gap-6 px-4 pb-12 pt-4 sm:px-6 sm:pb-16 sm:pt-6 lg:grid-cols-[1.05fr_.95fr] lg:gap-8 lg:pt-12">
         <div className="rise text-white">
           <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-extrabold text-honey-300 ring-1 ring-white/20">
             <Icon name="shield" size={14} /> {t(lang, 'appTag')}
           </p>
-          <h1 className="font-display text-4xl font-black leading-[1.08] tracking-tight sm:text-5xl">{title}</h1>
+          <h1 className="font-display text-[1.9rem] font-black leading-[1.1] tracking-tight min-[400px]:text-4xl sm:text-5xl">{title}</h1>
           <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-stone-200/85 sm:text-base">{sub}</p>
-          <ul className="mt-7 space-y-3 text-sm font-bold text-stone-100">
+          <ul className="mt-6 hidden space-y-3 text-sm font-bold text-stone-100 min-[560px]:block sm:mt-7">
             {[t(lang, 'feat1'), t(lang, 'feat2'), t(lang, 'feat3'), t(lang, 'feat4')].map((f) => (
               <li key={f} className="flex items-center gap-2.5">
                 <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-honey-500/25 text-honey-300 ring-1 ring-honey-500/50">
@@ -237,7 +244,7 @@ function AuthShell({ title, sub, children }: { title: string; sub: string; child
             <Icon name="home" size={16} /> {t(lang, 'backHome')}
           </a>
         </div>
-        <section className="card rise rise-1 p-6 sm:p-8" aria-label={title}>
+        <section className="card rise rise-1 p-5 min-[400px]:p-6 sm:p-8" aria-label={title}>
           {children}
         </section>
       </main>
@@ -286,10 +293,25 @@ export function AdminGate() {
       window.location.hash = '#/app'
       return
     }
+    const lockedMs = pinLockRemainingMs()
+    if (lockedMs > 0) {
+      setErr(lang === 'bn'
+        ? `অনেকবার ভুল পিন দেওয়া হয়েছে। ${Math.ceil(lockedMs / 60000)} মিনিট পর আবার চেষ্টা করুন।`
+        : `Too many wrong PIN attempts. Try again in ${Math.ceil(lockedMs / 60000)} minute(s).`)
+      return
+    }
     setBusy(true)
     const ok = await verifyLocalPin(pin)
     setBusy(false)
-    if (!ok) { setErr(t(lang, 'localPinWrong')); return }
+    if (!ok) {
+      const wait = pinLockRemainingMs()
+      setErr(wait > 0
+        ? (lang === 'bn'
+          ? `অনেকবার ভুল পিন দেওয়া হয়েছে। ${Math.ceil(wait / 60000)} মিনিট পর আবার চেষ্টা করুন।`
+          : `Too many wrong PIN attempts. Try again in ${Math.ceil(wait / 60000)} minute(s).`)
+        : t(lang, 'localPinWrong'))
+      return
+    }
     enterLocalAdmin()
     window.location.hash = '#/app'
   }
@@ -334,13 +356,13 @@ export function AdminGate() {
           {err && <p className="rounded-xl bg-[#FDF0EC] px-4 py-3 text-sm font-bold text-[#C0392B] ring-1 ring-[#F0C9BC]" role="alert">{err}</p>}
           <div>
             <label className="label" htmlFor="admin-pin">{t(lang, 'localPinTitle')}</label>
-            <input id="admin-pin" className="input tnum" type="password" required autoComplete="current-password"
+            <input id="admin-pin" className="input tnum" type="password" required autoComplete="current-password" inputMode="numeric"
               value={pin} onChange={(e) => setPin(e.target.value)} placeholder="••••••" />
           </div>
           {!pinExists && (
             <div>
               <label className="label" htmlFor="admin-pin-confirm">{t(lang, 'localPinConfirm')}</label>
-              <input id="admin-pin-confirm" className="input tnum" type="password" required autoComplete="new-password"
+              <input id="admin-pin-confirm" className="input tnum" type="password" required autoComplete="new-password" inputMode="numeric"
                 value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="••••••" />
             </div>
           )}

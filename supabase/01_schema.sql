@@ -51,6 +51,7 @@ create table if not exists public.profiles (
   role        text not null default 'investor'
               check (role in ('admin', 'investor')),
   investor_id uuid,  -- links an auth user to their investor record id
+  approved    boolean not null default false,  -- admin approves investors before they can read farm data
   created_at  timestamptz not null default now()
 );
 
