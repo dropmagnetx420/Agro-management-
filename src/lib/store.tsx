@@ -1,17 +1,28 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { AppState, Lang, Rec, Role, Settings } from './types'
+import type { AppState, AuthUser, Lang, Rec, Role, Settings } from './types'
 import { ENTITIES } from './entities'
-import { deleteRemote, supabaseConfigured } from './supabase'
+import { publicStats } from './calc'
+import { todayISO } from './format'
+import {
+  deleteRemote, publishPublicStats, resolveRole, signOut as supabaseSignOut,
+  supabaseConfigured, watchAuth,
+} from './supabase'
+import { isLocalAdminUnlocked, lockLocalAdmin } from './localAdmin'
 
-/* Production storage (v2): starts completely empty — no sample data.
-   The old v1 key held sample numbers, so it is intentionally not migrated:
-   fake figures must never appear in a live investor app. */
+/* Production storage: starts completely empty — no sample data.
+   Fake figures must never appear in a live investor app. */
 const KEY = 'biswas-agro-production-v2'
-const SESSION_KEY = 'biswas-agro-session-v2'
+/* v3 session: only a public-view flag is persisted. Admin/investor roles
+   now come from Supabase Auth (allowlist/profiles) or the local PIN —
+   the old self-selected role session is intentionally ignored. */
+const SESSION_KEY = 'biswas-agro-session-v3'
 
 const DEFAULT_SETTINGS: Settings = {
-  farmName: 'বিশ্বাস এগ্রো', owner: 'ফয়সাল', phone: '',
-  address: 'রাজশাহী, বাংলাদেশ', currency: 'BDT', lang: 'bn', bnNumerals: true,
+  farmName: 'বিশ্বাস এগ্রো', owner: 'ফয়সাল', phone: '', email: '',
+  address: 'রাজশাহী, বাংলাদেশ',
+  about: 'খামার থেকে আপনার ঘরে — তাজা ও অর্গানিক খাবার, সরাসরি আমাদের খামার থেকে।',
+  established: '', website: 'https://bishwasagro.com',
+  currency: 'BDT', lang: 'bn', bnNumerals: true,
 }
 
 function emptyState(): AppState {
@@ -20,7 +31,6 @@ function emptyState(): AppState {
   return { data, settings: { ...DEFAULT_SETTINGS } }
 }
 
-/** Production first run is empty: the owner enters real records. */
 function load(): AppState {
   try {
     const raw = localStorage.getItem(KEY)
@@ -28,6 +38,7 @@ function load(): AppState {
       const parsed = JSON.parse(raw) as AppState
       if (parsed && parsed.data && parsed.settings) {
         for (const e of ENTITIES) parsed.data[e.key] ||= []
+        parsed.settings = { ...DEFAULT_SETTINGS, ...parsed.settings }
         return parsed
       }
     }
@@ -39,10 +50,13 @@ interface Store {
   state: AppState
   lang: Lang
   role: Role | null
-  /** Only the owner/admin may add, edit or delete. Investors are read-only. */
   canEdit: boolean
+  user: AuthUser | null
+  authReady: boolean
   investorId: string
-  setRole: (r: Role | null) => void
+  enterPublic: () => void
+  enterLocalAdmin: () => void
+  logout: () => Promise<void>
   setInvestorId: (id: string) => void
   setLang: (l: Lang) => void
   updateSettings: (patch: Partial<Settings>) => void
@@ -58,16 +72,21 @@ const Ctx = createContext<Store | null>(null)
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(load)
-  const [role, setRoleState] = useState<Role | null>(() => {
-    try {
-      const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null')
-      return s?.role === 'admin' || s?.role === 'investor' ? s.role : null
-    } catch { return null }
+  const [user, setUser] = useState<AuthUser | null>(null)
+  const [authRole, setAuthRole] = useState<'admin' | 'investor' | null>(null)
+  const [authReady, setAuthReady] = useState(!supabaseConfigured)
+  const [localAdmin, setLocalAdmin] = useState<boolean>(
+    () => !supabaseConfigured && isLocalAdminUnlocked(),
+  )
+  const [publicView, setPublicView] = useState<boolean>(() => {
+    try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null')?.public === true } catch { return false }
   })
   const [investorId, setInvestorIdState] = useState<string>(() => {
     try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null')?.investorId || '' } catch { return '' }
   })
   const first = useRef(true)
+
+  const role: Role | null = authRole ?? (localAdmin ? 'admin' : publicView ? 'public' : null)
 
   useEffect(() => {
     if (first.current) { first.current = false }
@@ -78,19 +97,59 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = state.settings.lang
   }, [state.settings.lang])
 
-  const persistSession = (r: Role | null, inv: string) => {
-    try { localStorage.setItem(SESSION_KEY, JSON.stringify({ role: r, investorId: inv })) } catch { /* noop */ }
-  }
+  /* Supabase Auth: role from admin email allowlist / profiles, never self-selected. */
+  useEffect(() => {
+    if (!supabaseConfigured) return
+    let alive = true
+    let unsub = () => undefined as void
+    void watchAuth(async (u) => {
+      if (!alive) return
+      setUser(u)
+      if (u) {
+        const r = await resolveRole(u).catch(() => 'investor' as const)
+        if (alive) setAuthRole(r)
+      } else {
+        setAuthRole(null)
+      }
+      if (alive) setAuthReady(true)
+    }).then((fn) => { unsub = fn })
+    return () => { alive = false; unsub() }
+  }, [])
 
-  const setRole = useCallback((r: Role | null) => {
-    setRoleState(r)
-    persistSession(r, investorId)
-  }, [investorId])
+  /* Keep the public home snapshot fresh when the admin changes data. */
+  useEffect(() => {
+    if (!supabaseConfigured || role !== 'admin') return
+    const id = window.setTimeout(() => {
+      void publishPublicStats(publicStats(state.data, todayISO(), state.settings)).catch(() => undefined)
+    }, 2000)
+    return () => window.clearTimeout(id)
+  }, [state, role])
+
+  const persistSession = useCallback((pub: boolean, inv: string) => {
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify({ public: pub, investorId: inv })) } catch { /* noop */ }
+  }, [])
+
+  const enterPublic = useCallback(() => {
+    setPublicView(true)
+    persistSession(true, investorId)
+  }, [investorId, persistSession])
+
+  const enterLocalAdmin = useCallback(() => setLocalAdmin(true), [])
+
+  const logout = useCallback(async () => {
+    lockLocalAdmin()
+    setLocalAdmin(false)
+    setPublicView(false)
+    persistSession(false, investorId)
+    if (supabaseConfigured) await supabaseSignOut().catch(() => undefined)
+    setUser(null)
+    setAuthRole(null)
+  }, [investorId, persistSession])
 
   const setInvestorId = useCallback((id: string) => {
     setInvestorIdState(id)
-    persistSession(role, id)
-  }, [role])
+    persistSession(publicView, id)
+  }, [publicView, persistSession])
 
   const canEdit = role === 'admin'
   const value = useMemo<Store>(() => ({
@@ -98,8 +157,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     lang: state.settings.lang,
     role,
     canEdit,
+    user,
+    authReady,
     investorId: investorId || state.data.investors?.[0]?.id || '',
-    setRole,
+    enterPublic,
+    enterLocalAdmin,
+    logout,
     setInvestorId,
     setLang: (l) => setState((s) => ({ ...s, settings: { ...s.settings, lang: l } })),
     updateSettings: (patch) => { if (!canEdit) return; setState((s) => ({ ...s, settings: { ...s.settings, ...patch } })) },
@@ -120,11 +183,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     replaceAll: (next) => {
       if (!canEdit) return
       for (const e of ENTITIES) next.data[e.key] ||= []
+      next.settings = { ...DEFAULT_SETTINGS, ...next.settings }
       setState(next)
     },
     eraseAll: () => { if (!canEdit) return; setState((s) => ({ ...emptyState(), settings: s.settings })) },
     supabaseConfigured,
-  }), [state, role, canEdit, investorId, setRole, setInvestorId])
+  }), [state, role, canEdit, user, authReady, investorId, enterPublic, enterLocalAdmin, logout, setInvestorId])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

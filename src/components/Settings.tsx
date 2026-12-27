@@ -2,7 +2,8 @@ import { useRef, useState } from 'react'
 import { useStore } from '../lib/store'
 import { t } from '../lib/i18n'
 import { downloadJSON, todayISO } from '../lib/format'
-import { pullAll, pushAll, supabaseConfigured } from '../lib/supabase'
+import { publishPublicStats, pullAll, pushAll, supabaseConfigured } from '../lib/supabase'
+import { publicStats } from '../lib/calc'
 import type { AppState, Lang } from '../lib/types'
 import Icon from './Icon'
 import { PageHeader, useToast } from './ui'
@@ -35,6 +36,7 @@ export default function Settings() {
     try {
       if (dir === 'push') {
         await pushAll(state.data)
+        await publishPublicStats(publicStats(state.data, todayISO(), state.settings))
       } else {
         const remote = await pullAll()
         replaceAll({ ...state, data: { ...state.data, ...remote } })
@@ -48,7 +50,7 @@ export default function Settings() {
     }
   }
 
-  const field = (label: string, key: 'farmName' | 'owner' | 'phone' | 'address') => (
+  const field = (label: string, key: 'farmName' | 'owner' | 'phone' | 'address' | 'email' | 'established' | 'website') => (
     <div>
       <label className="label" htmlFor={`set-${key}`}>{label}</label>
       <input id={`set-${key}`} className="input" value={s[key]} disabled={!canEdit}
@@ -82,7 +84,16 @@ export default function Settings() {
           {field(t(lang, 'farmName'), 'farmName')}
           {field(t(lang, 'owner'), 'owner')}
           {field(t(lang, 'phone'), 'phone')}
+          {field(t(lang, 'email'), 'email')}
           {field(t(lang, 'address'), 'address')}
+          {field(t(lang, 'established'), 'established')}
+          {field(t(lang, 'website'), 'website')}
+          <div className="sm:col-span-2">
+            <label className="label" htmlFor="set-about">{t(lang, 'aboutFarm')}</label>
+            <textarea id="set-about" className="input" rows={3} value={s.about} disabled={!canEdit}
+              onChange={(e) => updateSettings({ about: e.target.value })} />
+            <p className="mt-1.5 text-xs font-semibold text-stone-400">{t(lang, 'profileViewNote')}</p>
+          </div>
           <div>
             <label className="label" htmlFor="set-lang">{t(lang, 'language')}</label>
             <select id="set-lang" className="input" value={s.lang} disabled={!canEdit}

@@ -5,6 +5,7 @@ const opt = (rows: [string, string, string][]) => rows.map(([value, bn, en]) => 
 export const SECTORS = opt([
   ['cattle', 'গরু', 'Cattle'],
   ['poultry', 'মুরগি', 'Poultry'],
+  ['goat', 'ছাগল', 'Goat'],
   ['crop', 'ফসল', 'Crop'],
   ['fish', 'মাছ', 'Fish'],
   ['other', 'অন্যান্য', 'Other'],
@@ -66,11 +67,27 @@ export const ENTITIES: EntityDef[] = [
     ],
   },
   {
+    key: 'goats', bn: 'ছাগল', en: 'Goats', icon: 'goat', group: 'livestock',
+    searchKeys: ['name', 'tag', 'breed'], totalKey: 'purchasePrice', totalBn: 'মোট ক্রয়মূল্য', totalEn: 'Total purchase value',
+    fields: [
+      { key: 'name', bn: 'নাম', en: 'Name', type: 'text', table: true, required: true },
+      { key: 'tag', bn: 'ট্যাগ নম্বর', en: 'Tag no.', type: 'text', table: true },
+      { key: 'breed', bn: 'জাত', en: 'Breed', type: 'text', table: true, placeholder: 'Black Bengal' },
+      { key: 'ageMonths', bn: 'বয়স (মাস)', en: 'Age (months)', type: 'number' },
+      { key: 'weightKg', bn: 'ওজন (কেজি)', en: 'Weight (kg)', type: 'number', table: true, step: 'any' },
+      { key: 'purchasePrice', bn: 'ক্রয়মূল্য (টাকা)', en: 'Purchase price (BDT)', type: 'money', table: true },
+      { key: 'purchaseDate', bn: 'কেনার তারিখ', en: 'Purchase date', type: 'date' },
+      { key: 'milkPerDay', bn: 'দুধ/দিন (লিটার)', en: 'Milk/day (L)', type: 'number', table: true, step: 'any' },
+      { key: 'status', bn: 'অবস্থা', en: 'Status', type: 'select', table: true, options: opt([['active', 'সক্রিয়', 'Active'], ['milking', 'দুধ দিচ্ছে', 'Milking'], ['pregnant', 'গর্ভবতী', 'Pregnant'], ['fattening', 'মোটাতাজা', 'Fattening'], ['kid', 'বাচ্চা', 'Kid'], ['sick', 'অসুস্থ', 'Sick'], ['sold', 'বিক্রি হয়েছে', 'Sold']]) },
+      { key: 'health', bn: 'স্বাস্থ্য নোট', en: 'Health note', type: 'textarea' },
+    ],
+  },
+  {
     key: 'production', bn: 'উৎপাদন', en: 'Production', icon: 'milk', group: 'livestock',
     searchKeys: ['item'], totalKey: 'value', totalBn: 'মোট উৎপাদন মূল্য', totalEn: 'Total production value',
     fields: [
       date,
-      { key: 'item', bn: 'পণ্য', en: 'Item', type: 'select', table: true, required: true, options: opt([['milk', 'দুধ', 'Milk'], ['egg', 'ডিম', 'Eggs'], ['meat', 'মাংস', 'Meat'], ['crop', 'ফসল', 'Crop'], ['fish', 'মাছ', 'Fish'], ['manure', 'সার (গোবর)', 'Manure']]) },
+      { key: 'item', bn: 'পণ্য', en: 'Item', type: 'select', table: true, required: true, options: opt([['milk', 'গরুর দুধ', 'Cow milk'], ['goatMilk', 'ছাগলের দুধ', 'Goat milk'], ['egg', 'ডিম', 'Eggs'], ['meat', 'মাংস', 'Meat'], ['crop', 'ফসল', 'Crop'], ['fish', 'মাছ', 'Fish'], ['manure', 'সার (গোবর)', 'Manure']]) },
       sector, qty, unit,
       { key: 'unitPrice', bn: 'একক দাম (টাকা)', en: 'Unit price (BDT)', type: 'money', table: true },
       { key: 'value', bn: 'মোট মূল্য (টাকা)', en: 'Total value (BDT)', type: 'money', table: true },

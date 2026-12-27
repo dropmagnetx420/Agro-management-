@@ -1,150 +1,354 @@
-import { useMemo } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useStore } from '../lib/store'
 import { t } from '../lib/i18n'
-import { money, num, todayISO } from '../lib/format'
-import { totals } from '../lib/calc'
+import {
+  sendMagicLink, sendPhoneOtp, signInWithEmail, signInWithGoogle,
+  signUpWithEmail, supabaseConfigured, verifyPhoneOtp,
+} from '../lib/supabase'
+import { hasLocalPin, setLocalPin, verifyLocalPin } from '../lib/localAdmin'
 import Icon from './Icon'
-import { CountUp } from './ui'
-import Farm3DDeferred from './Farm3DDeferred'
+import ProfileMenu from './ProfileMenu'
 
+/* Login / signup + the owner-only /fijir gate.
+   Role is NEVER self-selected: admin = allowlisted Gmail (deploy-time
+   VITE_ADMIN_EMAILS) or profiles.role, via Supabase Auth + RLS.
+   Before Supabase is connected, /fijir uses a device-local PIN and
+   everyone else gets view-only access. */
 
-export default function Login() {
-  const { state, lang, setRole, setLang, supabaseConfigured } = useStore()
-  const bnNum = state.settings.bnNumerals
-  const tot = useMemo(() => totals(state.data, todayISO()), [state.data])
+function LangToggle({ dark = false }: { dark?: boolean }) {
+  const { lang, setLang } = useStore()
+  return (
+    <div className={`flex rounded-full p-1 text-sm font-extrabold ring-1 ${dark ? 'bg-white/10 ring-white/20' : 'bg-brand-950/[.06] ring-brand-900/10'}`}
+      role="group" aria-label={t(lang, 'language')}>
+      {(['bn', 'en'] as const).map((l) => (
+        <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l}
+          className={`min-h-9 rounded-full px-3.5 transition active:scale-95 ${
+            lang === l ? 'bg-gradient-to-b from-brand-600 to-brand-800 text-white shadow' : dark ? 'text-stone-200' : 'text-brand-800'
+          }`}>
+          {l === 'bn' ? 'বাংলা' : 'EN'}
+        </button>
+      ))}
+    </div>
+  )
+}
 
-  const stats = [
-    { icon: 'cow', label: t(lang, 'cattleCount'), value: tot.cattle, fmt: (v: number) => num(Math.round(v), lang, bnNum) },
-    { icon: 'egg', label: t(lang, 'poultryCount'), value: tot.poultry, fmt: (v: number) => num(Math.round(v), lang, bnNum) },
-    { icon: 'users', label: t(lang, 'investors'), value: (state.data.investors || []).length, fmt: (v: number) => num(Math.round(v), lang, bnNum) },
-    { icon: 'coins', label: t(lang, 'netProfit'), value: tot.profit, fmt: (v: number) => money(v, lang, bnNum) },
+function GoogleMark() {
+  return (
+    <svg width="19" height="19" viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.7-.4-3.9z" />
+      <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16 44 24 44z" />
+      <path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.7-.4-3.9z" />
+    </svg>
+  )
+}
+
+type Tab = 'google' | 'email' | 'phone'
+
+function AuthForms({ redirectHash }: { redirectHash: string }) {
+  const { lang, enterPublic } = useStore()
+  const [tab, setTab] = useState<Tab>('google')
+  const [mode, setMode] = useState<'login' | 'signup'>('login')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [phone, setPhone] = useState('')
+  const [otp, setOtp] = useState('')
+  const [otpSent, setOtpSent] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const [err, setErr] = useState('')
+
+  const run = async (fn: () => Promise<string>) => {
+    setBusy(true); setErr(''); setMsg('')
+    try { setMsg(await fn()) } catch (e) {
+      console.error(e)
+      setErr(e instanceof Error && e.message ? e.message : t(lang, 'authFailed'))
+    } finally { setBusy(false) }
+  }
+
+  const onEmail = (e: FormEvent) => {
+    e.preventDefault()
+    void run(async () => {
+      if (mode === 'signup') {
+        const needsConfirm = await signUpWithEmail(email.trim(), password, redirectHash)
+        if (needsConfirm) return t(lang, 'checkEmail')
+      } else {
+        await signInWithEmail(email.trim(), password)
+      }
+      window.location.hash = `#${redirectHash}`
+      return ''
+    })
+  }
+
+  const tabs: { key: Tab; icon: string; label: string }[] = [
+    { key: 'google', icon: 'globe', label: 'Google' },
+    { key: 'email', icon: 'mail', label: t(lang, 'emailTab') },
+    { key: 'phone', icon: 'phone', label: t(lang, 'phoneTab') },
   ]
 
   return (
-    <div className="dark-panel relative min-h-dvh overflow-hidden text-white">
-      <div className="pattern-dots pointer-events-none absolute inset-0 opacity-25 [mask-image:radial-gradient(70%_60%_at_30%_20%,black,transparent)]" />
-      <div className="pointer-events-none absolute -right-40 -top-40 h-[34rem] w-[34rem] rounded-full bg-honey-500/20 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-52 -left-32 h-[30rem] w-[30rem] rounded-full bg-clay-500/25 blur-3xl" />
-
-      <div className="relative mx-auto grid min-h-dvh max-w-[1500px] lg:grid-cols-[1.25fr_1fr]">
-        {/* 3D hero */}
-        <section className="relative min-h-[52dvh] overflow-hidden lg:min-h-dvh">
-          <Farm3DDeferred className="absolute inset-0 h-full w-full" />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#141110] via-transparent to-[#141110]/30" />
-          <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-40 bg-gradient-to-l from-[#141110] to-transparent lg:block" />
-
-          <div className="absolute inset-x-0 bottom-0 p-6 sm:p-10">
-            <p className="rise inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-honey-300 ring-1 ring-white/20 backdrop-blur">
-              <Icon name="mapPin" size={13} /> {state.settings.address}
-              <span className="live-dot h-2 w-2 rounded-full bg-honey-400" />
-              <span className="normal-case tracking-normal text-brand-100">{t(lang, 'tagline')}</span>
-            </p>
-            <h1 className="rise rise-1 font-display mt-4 max-w-2xl text-4xl font-black leading-[1.08] tracking-tight sm:text-6xl">
-              {t(lang, 'loginTitle')}
-            </h1>
-            <p className="rise rise-2 mt-3 max-w-xl text-[15px] leading-relaxed text-stone-100/85 sm:text-base">
-              {t(lang, 'loginSub')}
-            </p>
-
-            <div className="rise rise-3 mt-6 grid max-w-2xl grid-cols-2 gap-2.5 sm:grid-cols-4">
-              {stats.map((s, i) => (
-                <div key={s.label} className={`glass grad-border rounded-2xl px-3.5 py-3 ${i % 2 ? 'floaty-slow' : 'floaty'}`} style={{ animationDelay: `${i * 0.7}s` }}>
-                  <p className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wide text-stone-200/70">
-                    <Icon name={s.icon} size={13} className="text-honey-300" /> {s.label}
-                  </p>
-                  <p className="mt-1 truncate text-lg font-extrabold leading-tight sm:text-xl">
-                    <CountUp value={s.value} format={s.fmt} />
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* role picker */}
-        <section className="relative flex flex-col justify-center p-6 sm:p-10 lg:py-14">
-          <div className="mx-auto w-full max-w-md">
-            <div className="rise flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3.5">
-                <span className="grad-border relative grid h-14 w-14 place-items-center overflow-hidden rounded-[1.1rem] bg-gradient-to-br from-brand-400 via-brand-500 to-brand-700 text-white shadow-xl shadow-brand-700/40">
-                  <span className="pattern-dots absolute inset-0 opacity-40" />
-                  <Icon name="sprout" size={30} className="relative" />
-                </span>
-                <div>
-                  <p className="font-display text-2xl font-black leading-tight">{state.settings.farmName}</p>
-                  <p className="text-xs font-semibold text-stone-300/75">{t(lang, 'appTag')}</p>
-                </div>
-              </div>
-              <div className="flex rounded-full bg-white/10 p-1 text-sm font-extrabold ring-1 ring-white/15" role="group" aria-label={t(lang, 'language')}>
-                {(['bn', 'en'] as const).map((l) => (
-                  <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l}
-                    className={`min-h-9 rounded-full px-3.5 transition active:scale-95 ${lang === l ? 'bg-gradient-to-b from-brand-400 to-brand-600 text-white shadow' : 'text-stone-100 hover:bg-white/10'}`}>
-                    {l === 'bn' ? 'বাংলা' : 'EN'}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="mt-9 space-y-3.5">
-              <button onClick={() => setRole('admin')}
-                className="rise rise-1 group relative flex w-full items-center gap-4 overflow-hidden rounded-[1.6rem] bg-gradient-to-br from-white to-cream p-5 text-left text-brand-950 shadow-2xl shadow-black/40 transition duration-300 hover:-translate-y-1 hover:shadow-honey-600/30 active:scale-[.985]">
-                <span className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-honey-400/25 blur-2xl transition group-hover:bg-honey-400/45" />
-                <span className="grad-border relative grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand-700 to-brand-950 text-honey-400 shadow-lg">
-                  <Icon name="shield" size={27} />
-                </span>
-                <span className="relative flex-1">
-                  <span className="block text-lg font-extrabold tracking-tight">{t(lang, 'enterAdmin')}</span>
-                  <span className="block text-sm font-medium text-stone-500">{t(lang, 'adminDesc')}</span>
-                  <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-brand-950 px-2.5 py-1 text-[11px] font-extrabold text-honey-300">
-                    <Icon name="shield" size={12} /> {t(lang, 'fullControl')}
-                  </span>
-                </span>
-                <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-950 text-honey-400 transition group-hover:translate-x-1">
-                  <Icon name="arrowRight" size={18} />
-                </span>
-              </button>
-
-              <button onClick={() => setRole('investor')}
-                className="rise rise-2 glass grad-border group relative flex w-full items-center gap-4 overflow-hidden rounded-[1.6rem] p-5 text-left transition duration-300 hover:-translate-y-1 hover:bg-white/[.14] active:scale-[.985]">
-                <span className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-clay-400/20 blur-2xl transition group-hover:bg-clay-400/35" />
-                <span className="relative grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-honey-300 to-honey-600 text-brand-950 shadow-lg shadow-honey-600/40">
-                  <Icon name="coins" size={27} />
-                </span>
-                <span className="relative flex-1">
-                  <span className="block text-lg font-extrabold tracking-tight">{t(lang, 'enterInvestor')}</span>
-                  <span className="block text-sm font-medium text-stone-200/75">{t(lang, 'investorDesc')}</span>
-                  <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-honey-500/20 px-2.5 py-1 text-[11px] font-extrabold text-honey-300 ring-1 ring-honey-500/40">
-                    <Icon name="eye" size={12} /> {t(lang, 'viewOnly')}
-                  </span>
-                </span>
-                <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-honey-400 text-brand-950 transition group-hover:translate-x-1">
-                  <Icon name="arrowRight" size={18} />
-                </span>
-              </button>
-            </div>
-
-            <ul className="rise rise-3 mt-8 flex flex-wrap gap-2">
-              {[t(lang, 'feat1'), t(lang, 'feat2'), t(lang, 'feat3'), t(lang, 'feat4')].map((f) => (
-                <li key={f} className="inline-flex items-center gap-1.5 rounded-full bg-white/[.08] px-3 py-1.5 text-[12.5px] font-bold text-stone-100/90 ring-1 ring-white/12 backdrop-blur">
-                  <Icon name="sparkles" size={13} className="text-honey-300" /> {f}
-                </li>
-              ))}
-            </ul>
-
-            <p className="rise rise-4 mt-8 inline-flex items-center gap-2 rounded-full bg-white/[.08] px-3.5 py-1.5 text-xs font-extrabold text-stone-200 ring-1 ring-white/12">
-              <span className={`h-2 w-2 rounded-full ${supabaseConfigured ? 'live-dot bg-honey-400' : 'bg-amber-400'}`} />
-              {supabaseConfigured ? t(lang, 'supabaseOn') : t(lang, 'localMode')}
-              {state.settings.phone && <span className="font-semibold text-stone-200/60">· {state.settings.phone}</span>}
-            </p>
-            <p className="mt-4 text-xs font-semibold text-stone-300/70">
-              {state.settings.farmName} ·{' '}
-              <a href="https://bishwasagro.com" target="_blank" rel="noreferrer" className="font-extrabold text-brand-200 underline decoration-brand-400/60 underline-offset-4 transition hover:text-white">
-                bishwasagro.com
-              </a>
-            </p>
-          </div>
-        </section>
+    <div>
+      <div className="mb-5 grid grid-cols-3 gap-1 rounded-2xl bg-brand-950/[.06] p-1 ring-1 ring-brand-900/10" role="tablist">
+        {tabs.map((x) => (
+          <button key={x.key} role="tab" aria-selected={tab === x.key} onClick={() => setTab(x.key)}
+            className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl text-sm font-extrabold transition active:scale-95 ${
+              tab === x.key ? 'bg-white text-brand-950 shadow' : 'text-stone-500 hover:text-brand-900'
+            }`}>
+            <Icon name={x.icon} size={16} /> {x.label}
+          </button>
+        ))}
       </div>
+
+      {msg && <p className="mb-4 rounded-xl bg-brand-50 px-4 py-3 text-sm font-bold text-brand-900 ring-1 ring-brand-100" role="status">{msg}</p>}
+      {err && <p className="mb-4 rounded-xl bg-[#FDF0EC] px-4 py-3 text-sm font-bold text-[#C0392B] ring-1 ring-[#F0C9BC]" role="alert">{err}</p>}
+
+      {!supabaseConfigured && (
+        <p className="mb-4 flex items-start gap-2.5 rounded-xl bg-amber-50 px-4 py-3 text-[13px] font-semibold leading-relaxed text-amber-900 ring-1 ring-amber-200">
+          <Icon name="alert" size={16} className="mt-0.5 shrink-0" /> {t(lang, 'authSetupNeeded')}
+        </p>
+      )}
+
+      {tab === 'google' && (
+        <button disabled={!supabaseConfigured || busy}
+          onClick={() => void run(async () => { await signInWithGoogle(redirectHash); return '' })}
+          className="flex min-h-[52px] w-full items-center justify-center gap-3 rounded-2xl bg-white px-4 text-[15px] font-extrabold text-brand-950 shadow-md ring-1 ring-brand-900/15 transition enabled:hover:shadow-lg enabled:active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50">
+          <GoogleMark /> {t(lang, 'googleLogin')}
+        </button>
+      )}
+
+      {tab === 'email' && (
+        <form onSubmit={onEmail} className="space-y-3.5">
+          <div>
+            <label className="label" htmlFor="auth-email">{t(lang, 'email')}</label>
+            <input id="auth-email" className="input" type="email" required autoComplete="email"
+              value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@gmail.com" />
+          </div>
+          <div>
+            <label className="label" htmlFor="auth-password">{t(lang, 'password')}</label>
+            <input id="auth-password" className="input" type="password" required minLength={6}
+              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+              value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
+          </div>
+          <button type="submit" disabled={!supabaseConfigured || busy} className="btn btn-primary w-full !min-h-[52px] disabled:cursor-not-allowed disabled:opacity-50">
+            <Icon name="mail" size={17} /> {mode === 'signup' ? t(lang, 'signup') : t(lang, 'login')}
+          </button>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-bold">
+            <button type="button" className="text-brand-700 underline-offset-4 hover:underline"
+              onClick={() => setMode(mode === 'signup' ? 'login' : 'signup')}>
+              {mode === 'signup' ? t(lang, 'login') : t(lang, 'signup')}
+            </button>
+            <button type="button" disabled={!supabaseConfigured || busy || !email.trim()}
+              className="text-stone-500 underline-offset-4 hover:underline disabled:opacity-50"
+              onClick={() => void run(async () => { await sendMagicLink(email.trim(), redirectHash); return t(lang, 'checkEmail') })}>
+              {t(lang, 'magicLink')}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {tab === 'phone' && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            void run(async () => {
+              if (!otpSent) {
+                await sendPhoneOtp(phone.trim())
+                setOtpSent(true)
+                return t(lang, 'otpSent')
+              }
+              await verifyPhoneOtp(phone.trim(), otp.trim())
+              window.location.hash = `#${redirectHash}`
+              return ''
+            })
+          }}
+          className="space-y-3.5"
+        >
+          <div>
+            <label className="label" htmlFor="auth-phone">{t(lang, 'phone')}</label>
+            <input id="auth-phone" className="input" type="tel" required autoComplete="tel"
+              value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+8801XXXXXXXXX" />
+          </div>
+          {otpSent && (
+            <div>
+              <label className="label" htmlFor="auth-otp">{t(lang, 'otpCode')}</label>
+              <input id="auth-otp" className="input tnum" inputMode="numeric" required
+                value={otp} onChange={(e) => setOtp(e.target.value)} placeholder="123456" />
+            </div>
+          )}
+          <button type="submit" disabled={!supabaseConfigured || busy} className="btn btn-primary w-full !min-h-[52px] disabled:cursor-not-allowed disabled:opacity-50">
+            <Icon name="phone" size={17} /> {otpSent ? t(lang, 'verifyOtp') : t(lang, 'sendOtp')}
+          </button>
+        </form>
+      )}
+
+      <div className="mt-6 flex items-center gap-3" aria-hidden="true">
+        <span className="h-px flex-1 bg-brand-900/10" />
+        <span className="text-xs font-extrabold uppercase tracking-widest text-stone-400">{t(lang, 'viewOnly')}</span>
+        <span className="h-px flex-1 bg-brand-900/10" />
+      </div>
+      <button
+        onClick={() => { enterPublic(); window.location.hash = '#/app' }}
+        className="btn btn-ghost mt-4 w-full !min-h-[52px]"
+      >
+        <Icon name="eye" size={17} /> {t(lang, 'continueViewing')}
+      </button>
     </div>
+  )
+}
+
+function AuthShell({ title, sub, children }: { title: string; sub: string; children: React.ReactNode }) {
+  const { state, lang } = useStore()
+  return (
+    <div className="dark-panel relative min-h-dvh overflow-hidden">
+      <div className="pattern-dots pointer-events-none absolute inset-0 opacity-20" />
+      <header className="relative z-10 mx-auto flex max-w-6xl items-center gap-3 px-4 py-4 sm:px-6">
+        <a href="#/" className="flex min-w-0 items-center gap-2.5 text-white">
+          <span className="grad-border grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-honey-300 via-honey-400 to-honey-600 text-brand-950 shadow-lg">
+            <Icon name="sprout" size={22} />
+          </span>
+          <span className="min-w-0">
+            <span className="font-display block truncate text-base font-black leading-tight">{state.settings.farmName}</span>
+            <span className="block truncate text-[11px] font-semibold text-stone-300/80">{t(lang, 'tagline')}</span>
+          </span>
+        </a>
+        <div className="ml-auto flex items-center gap-2">
+          <LangToggle dark />
+          <ProfileMenu dark />
+        </div>
+      </header>
+      <main className="relative z-10 mx-auto grid max-w-6xl items-center gap-8 px-4 pb-16 pt-6 sm:px-6 lg:grid-cols-[1.05fr_.95fr] lg:pt-12">
+        <div className="rise text-white">
+          <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-extrabold text-honey-300 ring-1 ring-white/20">
+            <Icon name="shield" size={14} /> {t(lang, 'appTag')}
+          </p>
+          <h1 className="font-display text-4xl font-black leading-[1.08] tracking-tight sm:text-5xl">{title}</h1>
+          <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-stone-200/85 sm:text-base">{sub}</p>
+          <ul className="mt-7 space-y-3 text-sm font-bold text-stone-100">
+            {[t(lang, 'feat1'), t(lang, 'feat2'), t(lang, 'feat3'), t(lang, 'feat4')].map((f) => (
+              <li key={f} className="flex items-center gap-2.5">
+                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-honey-500/25 text-honey-300 ring-1 ring-honey-500/50">
+                  <Icon name="check" size={13} />
+                </span>
+                {f}
+              </li>
+            ))}
+          </ul>
+          <a href="#/" className="mt-8 inline-flex items-center gap-2 text-sm font-extrabold text-honey-300 underline-offset-4 hover:underline">
+            <Icon name="home" size={16} /> {t(lang, 'backHome')}
+          </a>
+        </div>
+        <section className="card rise rise-1 p-6 sm:p-8" aria-label={title}>
+          {children}
+        </section>
+      </main>
+    </div>
+  )
+}
+
+export default function Login() {
+  const { lang, role, authReady } = useStore()
+  useEffect(() => {
+    if (authReady && (role === 'admin' || role === 'investor')) window.location.hash = '#/app'
+  }, [authReady, role])
+  return (
+    <AuthShell title={t(lang, 'loginTitle')} sub={t(lang, 'authWelcome')}>
+      <h2 className="font-display mb-1 text-2xl font-black tracking-tight text-brand-950">
+        {t(lang, 'login')} / {t(lang, 'signup')}
+      </h2>
+      <p className="mb-6 text-sm font-medium text-stone-500">{t(lang, 'investorDesc')}</p>
+      <AuthForms redirectHash="/app" />
+    </AuthShell>
+  )
+}
+
+/* Owner-only entry (#/fijir). Not linked anywhere in the public UI. */
+export function AdminGate() {
+  const { lang, role, user, authReady, enterLocalAdmin, logout } = useStore()
+  const [pin, setPin] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const pinExists = hasLocalPin()
+
+  useEffect(() => {
+    if (role === 'admin') window.location.hash = '#/app'
+  }, [role])
+
+  const onPin = async (e: FormEvent) => {
+    e.preventDefault()
+    setErr('')
+    if (!pinExists) {
+      if (pin.length < 6) { setErr(t(lang, 'localPinShort')); return }
+      if (pin !== confirm) { setErr(t(lang, 'localPinMismatch')); return }
+      setBusy(true)
+      await setLocalPin(pin)
+      enterLocalAdmin()
+      window.location.hash = '#/app'
+      return
+    }
+    setBusy(true)
+    const ok = await verifyLocalPin(pin)
+    setBusy(false)
+    if (!ok) { setErr(t(lang, 'localPinWrong')); return }
+    enterLocalAdmin()
+    window.location.hash = '#/app'
+  }
+
+  return (
+    <AuthShell title={t(lang, 'adminGateTitle')} sub={t(lang, 'adminGateNote')}>
+      <h2 className="font-display mb-1 flex items-center gap-2.5 text-2xl font-black tracking-tight text-brand-950">
+        <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-brand-600 to-brand-950 text-honey-400 shadow-md">
+          <Icon name="lock" size={19} />
+        </span>
+        {t(lang, 'ownerAdmin')}
+      </h2>
+      <p className="mb-6 text-sm font-medium text-stone-500">{t(lang, 'adminDesc')}</p>
+
+      {supabaseConfigured ? (
+        !authReady ? (
+          <p className="py-8 text-center text-sm font-bold text-stone-500">{t(lang, 'loading')}</p>
+        ) : user && role !== 'admin' ? (
+          <div>
+            <p className="mb-4 flex items-start gap-2.5 rounded-xl bg-[#FDF0EC] px-4 py-3 text-sm font-bold leading-relaxed text-[#C0392B] ring-1 ring-[#F0C9BC]" role="alert">
+              <Icon name="alert" size={17} className="mt-0.5 shrink-0" /> {t(lang, 'accessDenied')}
+            </p>
+            <p className="mb-4 truncate rounded-xl bg-cream px-4 py-3 text-sm font-bold text-brand-950 ring-1 ring-[#E2D8C9]">
+              {t(lang, 'loggedInAs')}: {user.email || user.phone}
+            </p>
+            <div className="grid grid-cols-2 gap-2.5">
+              <a href="#/app" className="btn btn-primary"><Icon name="eye" size={16} /> {t(lang, 'viewPanel')}</a>
+              <button className="btn btn-ghost" onClick={() => void logout()}>
+                <Icon name="logout" size={16} /> {t(lang, 'logout')}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <AuthForms redirectHash="/fijir" />
+        )
+      ) : (
+        <form onSubmit={onPin} className="space-y-3.5">
+          <p className="flex items-start gap-2.5 rounded-xl bg-amber-50 px-4 py-3 text-[13px] font-semibold leading-relaxed text-amber-900 ring-1 ring-amber-200">
+            <Icon name="key" size={16} className="mt-0.5 shrink-0" />
+            {pinExists ? t(lang, 'deviceOnlyNote') : t(lang, 'localPinSetup')}
+          </p>
+          {err && <p className="rounded-xl bg-[#FDF0EC] px-4 py-3 text-sm font-bold text-[#C0392B] ring-1 ring-[#F0C9BC]" role="alert">{err}</p>}
+          <div>
+            <label className="label" htmlFor="admin-pin">{t(lang, 'localPinTitle')}</label>
+            <input id="admin-pin" className="input tnum" type="password" required autoComplete="current-password"
+              value={pin} onChange={(e) => setPin(e.target.value)} placeholder="••••••" />
+          </div>
+          {!pinExists && (
+            <div>
+              <label className="label" htmlFor="admin-pin-confirm">{t(lang, 'localPinConfirm')}</label>
+              <input id="admin-pin-confirm" className="input tnum" type="password" required autoComplete="new-password"
+                value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="••••••" />
+            </div>
+          )}
+          <button type="submit" disabled={busy} className="btn btn-primary w-full !min-h-[52px]">
+            <Icon name="lock" size={17} /> {pinExists ? t(lang, 'enterPanel') : t(lang, 'setPinEnter')}
+          </button>
+        </form>
+      )}
+    </AuthShell>
   )
 }

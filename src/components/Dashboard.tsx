@@ -11,7 +11,7 @@ import Farm3DDeferred from './Farm3DDeferred'
 
 
 const SECTOR_COLORS: Record<string, string> = {
-  cattle: '#C2410C', poultry: '#F59E0B', crop: '#C4633F', fish: '#78716C', other: '#92400E',
+  cattle: '#C2410C', poultry: '#F59E0B', goat: '#C4633F', crop: '#C4633F', fish: '#78716C', other: '#92400E',
 }
 
 function useClock(lang: 'bn' | 'en', bnNum: boolean) {
@@ -50,7 +50,7 @@ export default function Dashboard({ go }: { go: (page: string) => void }) {
     { icon: 'cow', label: t(lang, 'cattleCount'), raw: tot.cattle, fmt: (v: number) => `${num(Math.round(v), lang, bnNum)} ${t(lang, 'heads')}`, sub: `${t(lang, 'todayMilk')}: ${num(tot.todayMilk, lang, bnNum)} ${t(lang, 'litre')}`, tile: 'from-stone-500 to-brand-800', spark: null, color: '#78716C', trend: null, page: 'cattle' },
     { icon: 'egg', label: t(lang, 'poultryCount'), raw: tot.poultry, fmt: (v: number) => `${num(Math.round(v), lang, bnNum)} ${t(lang, 'pieces')}`, sub: `${t(lang, 'todayEggs')}: ${num(tot.todayEggs, lang, bnNum)} ${t(lang, 'pieces')}`, tile: 'from-honey-300 to-honey-700', spark: null, color: '#B45309', trend: null, page: 'poultry' },
     { icon: 'users', label: t(lang, 'investors'), raw: (data.investors || []).length, fmt: (v: number) => num(Math.round(v), lang, bnNum), sub: `${t(lang, 'profitPending')}: ${money(tot.distributedPending, lang, bnNum)}`, tile: 'from-honey-500 to-brand-700', spark: null, color: '#78716C', trend: null, page: 'investor' },
-    { icon: 'box', label: t(lang, 'feedStock'), raw: tot.feedKg, fmt: (v: number) => `${num(Math.round(v), lang, bnNum)} ${t(lang, 'kg')}`, sub: lang === 'bn' ? 'সব খাবার মিলিয়ে' : 'All feed combined', tile: 'from-stone-500 to-stone-700', spark: null, color: '#78716c', trend: null, page: 'inventory' },
+    { icon: 'goat', label: t(lang, 'goatCount'), raw: tot.goats, fmt: (v: number) => `${num(Math.round(v), lang, bnNum)} ${t(lang, 'heads')}`, sub: `${t(lang, 'duckCount')}: ${num(tot.ducks, lang, bnNum)} · ${t(lang, 'feedStock')}: ${num(Math.round(tot.feedKg), lang, bnNum)} ${t(lang, 'kg')}`, tile: 'from-clay-400 to-brand-800', spark: null, color: '#C4633F', trend: null, page: 'goats' },
   ]
 
   const recent = useMemo(() => {
@@ -98,7 +98,7 @@ export default function Dashboard({ go }: { go: (page: string) => void }) {
   const setupSteps = [
     { icon: 'settings', label: t(lang, 'setupFarm'), page: 'settings', done: Boolean(state.settings.phone.trim()) },
     { icon: 'users', label: t(lang, 'setupInvestor'), page: 'investors', done: (data.investors || []).length > 0 },
-    { icon: 'cow', label: t(lang, 'setupLivestock'), page: 'cattle', done: (data.cattle || []).length + (data.poultry || []).length > 0 },
+    { icon: 'cow', label: t(lang, 'setupLivestock'), page: 'cattle', done: (data.cattle || []).length + (data.poultry || []).length + (data.goats || []).length > 0 },
     { icon: 'coins', label: t(lang, 'setupMoney'), page: 'income', done: (data.income || []).length + (data.expenses || []).length > 0 },
   ]
 
@@ -151,7 +151,7 @@ export default function Dashboard({ go }: { go: (page: string) => void }) {
           </div>
           <div className="mt-4 flex flex-wrap gap-2 text-xs font-extrabold sm:text-[13px]">
             <span className="glass rounded-full px-3.5 py-1.5">{t(lang, 'cashBalance')}: {money(tot.cash, lang, bnNum)}</span>
-            <span className="glass rounded-full px-3.5 py-1.5">{t(lang, 'cattleCount')} {num(tot.cattle, lang, bnNum)} · {t(lang, 'poultryCount')} {num(tot.poultry, lang, bnNum)}</span>
+            <span className="glass rounded-full px-3.5 py-1.5">{t(lang, 'cattleCount')} {num(tot.cattle, lang, bnNum)} · {t(lang, 'poultryCount')} {num(tot.poultry, lang, bnNum)} · {t(lang, 'goatCount')} {num(tot.goats, lang, bnNum)}</span>
             <span className="glass rounded-full px-3.5 py-1.5">{t(lang, 'totalInvestment')}: {money(tot.investment, lang, bnNum)}</span>
           </div>
         </div>

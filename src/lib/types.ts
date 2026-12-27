@@ -1,5 +1,5 @@
 export type Lang = 'bn' | 'en'
-export type Role = 'admin' | 'investor'
+export type Role = 'admin' | 'investor' | 'public'
 export type Rec = { id: string; [key: string]: string | number }
 export type DataMap = Record<string, Rec[]>
 
@@ -7,10 +7,36 @@ export interface Settings {
   farmName: string
   owner: string
   phone: string
+  email: string
   address: string
+  about: string
+  established: string
+  website: string
   currency: string
   lang: Lang
   bnNumerals: boolean
+}
+
+export interface AuthUser {
+  id: string
+  email: string
+  phone: string
+  name: string
+  provider: string
+}
+
+/** Non-financial farm snapshot that is safe to show on the public home page. */
+export interface PublicStats {
+  cattle: number
+  chickens: number
+  goats: number
+  ducks: number
+  livestock: number
+  todayMilk: number
+  todayEggs: number
+  investors: number
+  updatedAt: string
+  profile?: Partial<Settings>
 }
 
 export interface AppState {

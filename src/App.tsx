@@ -3,19 +3,24 @@ import { StoreProvider, useStore } from './lib/store'
 import { t, type TKey } from './lib/i18n'
 import { ENTITIES, entityByKey } from './lib/entities'
 import Icon from './components/Icon'
-import { ToastProvider } from './components/ui'
+import { ToastProvider, useToast } from './components/ui'
+import ProfileMenu from './components/ProfileMenu'
 
 /* Page-level code splitting: the shell loads first, each page is its own
    chunk fetched on navigation (or prefetched on nav hover/focus). */
 const pageLoaders = {
+  home: () => import('./components/Home'),
   login: () => import('./components/Login'),
+  fijir: () => import('./components/Login').then((m) => ({ default: m.AdminGate })),
   dashboard: () => import('./components/Dashboard'),
   entity: () => import('./components/EntityPage'),
   investor: () => import('./components/InvestorPanel'),
   reports: () => import('./components/Reports'),
   settings: () => import('./components/Settings'),
 }
+const Home = lazy(pageLoaders.home)
 const Login = lazy(pageLoaders.login)
+const AdminGate = lazy(pageLoaders.fijir)
 const Dashboard = lazy(pageLoaders.dashboard)
 const EntityPage = lazy(pageLoaders.entity)
 const InvestorPanel = lazy(pageLoaders.investor)
@@ -59,11 +64,57 @@ function LogoMark({ size = 46 }: { size?: number }) {
   )
 }
 
+/* Hash routing (works on GitHub Pages subpath and Vercel root):
+     #/       public home — farm information, no login needed
+     #/login  Google / email / phone login & signup
+     #/fijir  owner/admin entry ONLY (never linked in the public UI)
+     #/app    panel (admin edits; investor/public view-only)
+   #/admin and unknown routes go home — they never expose the panel.
+   Route obscurity is not security: Supabase Auth + RLS + the admin
+   email allowlist are the real boundary (see README). */
+type Route = 'home' | 'login' | 'fijir' | 'app'
+function parseRoute(): Route | 'unknown' {
+  const h = window.location.hash.replace(/^#/, '').split('?')[0].replace(/\/$/, '')
+  if (h === '' || h === '/') return 'home'
+  if (h === '/login') return 'login'
+  if (h === '/fijir') return 'fijir'
+  if (h === '/app') return 'app'
+  return 'unknown'
+}
+
 function Shell() {
-  const { state, lang, role, canEdit, setRole, setLang, supabaseConfigured } = useStore()
+  const { state, lang, role, canEdit, setLang, supabaseConfigured, authReady, enterPublic, logout } = useStore()
+  const toast = useToast()
+  const [route, setRoute] = useState<Route>(() => {
+    const r = parseRoute()
+    return r === 'unknown' ? 'home' : r
+  })
   const [page, setPage] = useState('dashboard')
   const [menuOpen, setMenuOpen] = useState(false)
   const [globalQuery, setGlobalQuery] = useState('')
+
+  useEffect(() => {
+    const onHash = () => {
+      const r = parseRoute()
+      if (r === 'unknown') {
+        window.history.replaceState(null, '', '#/')
+        setRoute('home')
+        toast(t(lang, 'unknownRoute'), 'alert')
+        return
+      }
+      setRoute(r)
+      window.scrollTo({ top: 0 })
+    }
+    if (parseRoute() === 'unknown') onHash()
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  /* Panel needs a role: public visitors continue view-only. */
+  useEffect(() => {
+    if (route === 'app' && authReady && !role) enterPublic()
+  }, [route, authReady, role, enterPublic])
 
   useEffect(() => {
     if (role === 'investor') setPage('investor')
@@ -89,9 +140,20 @@ function Shell() {
     ).slice(0, 6)
   }, [globalQuery, state.data])
 
-  if (!role) return <Suspense fallback={<div className="dark-panel min-h-dvh" />}><Login /></Suspense>
+  if (route === 'home') return <Suspense fallback={<div className="min-h-dvh" />}><Home /></Suspense>
+  if (route === 'login') return <Suspense fallback={<div className="dark-panel min-h-dvh" />}><Login /></Suspense>
+  if (route === 'fijir' && role !== 'admin') {
+    return <Suspense fallback={<div className="dark-panel min-h-dvh" />}><AdminGate /></Suspense>
+  }
+  if (!role) {
+    return (
+      <div className="grid min-h-dvh place-items-center px-4">
+        <p className="text-sm font-extrabold text-stone-500">{t(lang, 'loading')}</p>
+      </div>
+    )
+  }
 
-  const isInvestor = role === 'investor'
+  const isInvestor = role !== 'admin'
   const def = entityByKey(page)
 
   const navItem = (key: string, icon: string, label: string, badge?: number) => (
@@ -153,7 +215,7 @@ function Shell() {
             </p>
           </div>
           <p className="mt-1 text-xs font-medium text-stone-200/70">
-            {isInvestor ? t(lang, 'investorPanel') : t(lang, 'adminPanel')} · {state.settings.owner}
+            {canEdit ? t(lang, 'adminPanel') : role === 'investor' ? t(lang, 'investorPanel') : t(lang, 'publicViewer')} · {state.settings.owner}
           </p>
           <span className={`mt-2.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-extrabold ${
             canEdit ? 'bg-honey-500/20 text-honey-300 ring-1 ring-honey-500/40' : 'bg-white/10 text-stone-100 ring-1 ring-white/20'
@@ -162,11 +224,11 @@ function Shell() {
             {canEdit ? `${t(lang, 'ownerAdmin')} · ${t(lang, 'fullControl')}` : t(lang, 'viewOnly')}
           </span>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <button onClick={() => setRole(isInvestor ? 'admin' : 'investor')}
+            <a href="#/"
               className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-white/10 px-2 text-[12.5px] font-bold text-white transition hover:bg-white/20 active:scale-95">
-              <Icon name="refresh" size={14} /> {t(lang, 'switchRole')}
-            </button>
-            <button onClick={() => setRole(null)}
+              <Icon name="home" size={14} /> {t(lang, 'home')}
+            </a>
+            <button onClick={() => void logout().then(() => { window.location.hash = '#/' })}
               className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-honey-400 px-2 text-[12.5px] font-extrabold text-brand-950 transition hover:bg-honey-300 active:scale-95">
               <Icon name="logout" size={14} /> {t(lang, 'logout')}
             </button>
@@ -262,6 +324,7 @@ function Shell() {
               </button>
             ))}
           </div>
+          <ProfileMenu />
         </div>
       </header>
 
