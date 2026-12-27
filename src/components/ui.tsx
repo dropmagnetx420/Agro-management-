@@ -18,8 +18,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="no-print pointer-events-none fixed inset-x-0 bottom-24 z-[80] flex flex-col items-center gap-2 px-4 lg:bottom-8" aria-live="polite">
         {items.map((it) => (
-          <div key={it.id} className="toast-in grad-border flex items-center gap-2.5 rounded-2xl bg-navy-950/95 py-3 pl-3.5 pr-5 text-sm font-bold text-white shadow-2xl backdrop-blur">
-            <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-gold-300 to-gold-500 text-navy-950">
+          <div key={it.id} className="toast-in grad-border flex items-center gap-2.5 rounded-2xl bg-brand-950/95 py-3 pl-3.5 pr-5 text-sm font-bold text-white shadow-2xl backdrop-blur">
+            <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-honey-300 to-honey-500 text-brand-950">
               <Icon name={it.icon} size={15} />
             </span>
             {it.msg}
@@ -56,7 +56,7 @@ export function CountUp({ value, format, duration = 1100 }: {
 }
 
 /* ---------------- Sparkline ---------------- */
-export function Sparkline({ data, color = '#2C5A8A', width = 96, height = 34 }: {
+export function Sparkline({ data, color = '#C2410C', width = 96, height = 34 }: {
   data: number[]; color?: string; width?: number; height?: number
 }) {
   if (data.length < 2) return null
@@ -94,7 +94,7 @@ export function Donut({ segments, size = 168, thickness = 22, centerTop, centerB
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" role="img" aria-label={segments.map((s) => s.label).join(', ')}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(13,27,51,.08)" strokeWidth={thickness} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(28,25,23,.08)" strokeWidth={thickness} />
         {segments.map((s) => {
           const frac = Math.max(s.value, 0) / total
           const dash = Math.max(frac * c - 3, 0)
@@ -110,7 +110,7 @@ export function Donut({ segments, size = 168, thickness = 22, centerTop, centerB
       </svg>
       <div className="absolute inset-0 grid place-items-center text-center">
         <div>
-          {centerTop && <p className="tnum text-xl font-extrabold tracking-tight text-navy-950">{centerTop}</p>}
+          {centerTop && <p className="tnum text-xl font-extrabold tracking-tight text-brand-950">{centerTop}</p>}
           {centerBottom && <p className="px-6 text-[11px] font-bold uppercase tracking-wide text-stone-500">{centerBottom}</p>}
         </div>
       </div>
@@ -120,9 +120,9 @@ export function Donut({ segments, size = 168, thickness = 22, centerTop, centerB
 
 /* ---------------- Avatar ---------------- */
 const AVATAR_TONES = [
-  'from-steel-500 to-navy-700', 'from-gold-400 to-gold-700',
-  'from-steel-500 to-navy-700', 'from-gold-500 to-navy-600',
-  'from-slate-500 to-navy-800', 'from-navy-500 to-navy-800',
+  'from-clay-500 to-brand-700', 'from-honey-400 to-honey-700',
+  'from-clay-500 to-brand-700', 'from-honey-500 to-brand-600',
+  'from-stone-500 to-brand-800', 'from-brand-500 to-brand-800',
 ]
 export function Avatar({ name, size = 38 }: { name: string; size?: number }) {
   const clean = String(name || '?').trim()
@@ -145,11 +145,11 @@ export function PageHeader({ icon, title, sub, children }: {
   return (
     <header className="rise mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="flex items-center gap-4">
-        <span className="grad-border grid h-14 w-14 shrink-0 place-items-center rounded-[1.15rem] bg-gradient-to-br from-navy-700 via-navy-900 to-navy-950 text-gold-400 shadow-lg shadow-navy-900/30">
+        <span className="grad-border grid h-14 w-14 shrink-0 place-items-center rounded-[1.15rem] bg-gradient-to-br from-brand-700 via-brand-900 to-brand-950 text-honey-400 shadow-lg shadow-brand-900/30">
           <Icon name={icon} size={26} />
         </span>
         <div>
-          <h1 className="font-display text-[1.7rem] font-black leading-tight tracking-tight text-navy-950 sm:text-4xl">{title}</h1>
+          <h1 className="font-display text-[1.7rem] font-black leading-tight tracking-tight text-brand-950 sm:text-4xl">{title}</h1>
           {sub && <p className="mt-0.5 text-sm font-medium text-stone-500">{sub}</p>}
         </div>
       </div>
@@ -175,12 +175,12 @@ export function ConfirmDialog({ title, body, confirmLabel, cancelLabel, onConfir
   onConfirm: () => void; onClose: () => void
 }) {
   return (
-    <div className="fade-in fixed inset-0 z-[70] grid place-items-end bg-navy-950/60 p-0 backdrop-blur-sm sm:place-items-center sm:p-4" role="alertdialog" aria-modal="true" aria-label={title}>
+    <div className="fade-in fixed inset-0 z-[70] grid place-items-end bg-brand-950/60 p-0 backdrop-blur-sm sm:place-items-center sm:p-4" role="alertdialog" aria-modal="true" aria-label={title}>
       <div className="sheet-up w-full max-w-sm rounded-t-[1.75rem] bg-white p-6 shadow-2xl sm:rounded-[1.75rem]">
         <span className="mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-red-50 text-red-600">
           <Icon name="trash" size={22} />
         </span>
-        <h2 className="text-lg font-extrabold text-navy-950">{title}</h2>
+        <h2 className="text-lg font-extrabold text-brand-950">{title}</h2>
         <p className="mt-1.5 text-sm leading-relaxed text-stone-500">{body}</p>
         <div className="mt-6 grid grid-cols-2 gap-2.5">
           <button className="btn btn-ghost" onClick={onClose}>{cancelLabel}</button>

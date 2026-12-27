@@ -7,7 +7,7 @@ const anon = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 export const supabaseConfigured = Boolean(url && anon && !url.includes('YOUR-PROJECT'))
 
 let client: SupabaseClient | null = null
-/** Lazily loads @supabase/supabase-js so demo mode stays light. */
+/** Lazily loads @supabase/supabase-js so local mode stays light. */
 export async function supabase(): Promise<SupabaseClient | null> {
   if (!supabaseConfigured) return null
   if (!client) {

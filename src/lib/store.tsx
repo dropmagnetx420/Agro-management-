@@ -3,30 +3,36 @@ import type { AppState, Lang, Rec, Role, Settings } from './types'
 import { ENTITIES } from './entities'
 import { deleteRemote, supabaseConfigured } from './supabase'
 
-const KEY = 'biswas-agro-state-v1'
-const SESSION_KEY = 'biswas-agro-session-v1'
+/* Production storage (v2): starts completely empty — no sample data.
+   The old v1 key held sample numbers, so it is intentionally not migrated:
+   fake figures must never appear in a live investor app. */
+const KEY = 'biswas-agro-production-v2'
+const SESSION_KEY = 'biswas-agro-session-v2'
 
 const DEFAULT_SETTINGS: Settings = {
-  farmName: 'বিশ্বাস এগ্রো', owner: 'ফয়সাল', phone: '01XXX-XXXXXX',
+  farmName: 'বিশ্বাস এগ্রো', owner: 'ফয়সাল', phone: '',
   address: 'রাজশাহী, বাংলাদেশ', currency: 'BDT', lang: 'bn', bnNumerals: true,
 }
 
-/** Saved state loads synchronously; demo seed is a lazy chunk fetched only
- *  on first run (or reset), keeping it out of the initial bundle. */
-function load(): { state: AppState; needsSeed: boolean } {
+function emptyState(): AppState {
+  const data: AppState['data'] = {}
+  for (const e of ENTITIES) data[e.key] = []
+  return { data, settings: { ...DEFAULT_SETTINGS } }
+}
+
+/** Production first run is empty: the owner enters real records. */
+function load(): AppState {
   try {
     const raw = localStorage.getItem(KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as AppState
       if (parsed && parsed.data && parsed.settings) {
         for (const e of ENTITIES) parsed.data[e.key] ||= []
-        return { state: parsed, needsSeed: false }
+        return parsed
       }
     }
-  } catch { /* fall through to seed */ }
-  const data: AppState['data'] = {}
-  for (const e of ENTITIES) data[e.key] = []
-  return { state: { data, settings: { ...DEFAULT_SETTINGS } }, needsSeed: true }
+  } catch { /* fall through to empty production state */ }
+  return emptyState()
 }
 
 interface Store {
@@ -44,28 +50,14 @@ interface Store {
   update: (entity: string, rec: Rec) => void
   remove: (entity: string, id: string) => void
   replaceAll: (next: AppState) => void
-  resetDemo: () => void
+  eraseAll: () => void
   supabaseConfigured: boolean
 }
 
 const Ctx = createContext<Store | null>(null)
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [initial] = useState(load)
-  const [state, setState] = useState<AppState>(initial.state)
-  const [seeded, setSeeded] = useState(!initial.needsSeed)
-
-  useEffect(() => {
-    if (!initial.needsSeed) return
-    let alive = true
-    void import('./seed').then(({ seedState }) => {
-      if (!alive) return
-      setState(seedState())
-      setSeeded(true)
-    })
-    return () => { alive = false }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  const [state, setState] = useState<AppState>(load)
   const [role, setRoleState] = useState<Role | null>(() => {
     try {
       const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null')
@@ -79,9 +71,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (first.current) { first.current = false }
-    if (!seeded) return // never persist the pre-seed empty shell
     try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* storage full */ }
-  }, [state, seeded])
+  }, [state])
 
   useEffect(() => {
     document.documentElement.lang = state.settings.lang
@@ -131,7 +122,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       for (const e of ENTITIES) next.data[e.key] ||= []
       setState(next)
     },
-    resetDemo: () => { if (!canEdit) return; void import('./seed').then(({ seedState }) => setState(seedState())) },
+    eraseAll: () => { if (!canEdit) return; setState((s) => ({ ...emptyState(), settings: s.settings })) },
     supabaseConfigured,
   }), [state, role, canEdit, investorId, setRole, setInvestorId])
 

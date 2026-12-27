@@ -25,13 +25,13 @@ export default function Farm3D({ className = '', interactive = true }: { classNa
         mount.appendChild(renderer.domElement)
 
         const scene = new THREE.Scene()
-        scene.fog = new THREE.Fog(0x2a3d5c, 42, 95)
+        scene.fog = new THREE.Fog(0xf2c9a4, 42, 95)
         const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200)
         camera.position.set(17, 12.5, 19)
 
-        const hemi = new THREE.HemisphereLight(0xdce6f0, 0x334155, 1.0)
+        const hemi = new THREE.HemisphereLight(0xffe8d6, 0x8a6b4f, 1.0)
         scene.add(hemi)
-        const sun = new THREE.DirectionalLight(0xffd9a0, 2.2)
+        const sun = new THREE.DirectionalLight(0xffc98a, 2.2)
         sun.position.set(16, 24, 10)
         sun.castShadow = true
         sun.shadow.mapSize.set(1024, 1024)
@@ -64,20 +64,20 @@ export default function Farm3D({ className = '', interactive = true }: { classNa
         scene.add(farm)
 
         // ground: layered discs = fields
-        const ground = cyl(17, 18.5, 1.6, 0x5f7355, 0, -0.8, 0, 48)
+        const ground = cyl(17, 18.5, 1.6, 0xe8dcc3, 0, -0.8, 0, 48)
         ground.receiveShadow = true
         farm.add(ground)
-        const field = cyl(9.5, 9.5, 0.12, 0x77875f, -5.5, 0.06, 4.5, 36)
+        const field = cyl(9.5, 9.5, 0.12, 0xd9c49a, -5.5, 0.06, 4.5, 36)
         farm.add(field)
-        const cropPatch = box(8.5, 0.14, 5.5, 0xc9a24b, 6.8, 0.07, 6.2)
+        const cropPatch = box(8.5, 0.14, 5.5, 0xd9a441, 6.8, 0.07, 6.2)
         farm.add(cropPatch)
-        for (let i = 0; i < 5; i++) farm.add(box(8.5, 0.1, 0.5, 0xa97f2f, 6.8, 0.16, 4.1 + i * 1.05))
+        for (let i = 0; i < 5; i++) farm.add(box(8.5, 0.1, 0.5, 0xb45309, 6.8, 0.16, 4.1 + i * 1.05))
         const path = box(2.2, 0.1, 15, 0xd8c49a, 0.6, 0.05, 3.5)
         path.rotation.y = 0.22
         farm.add(path)
         // pond
-        const pond = cyl(3.1, 3.1, 0.14, 0x35648f, -8.6, 0.08, -4.6, 28)
-        pond.material = new THREE.MeshStandardMaterial({ color: 0x35648f, roughness: 0.25, metalness: 0.1 })
+        const pond = cyl(3.1, 3.1, 0.14, 0x9db4bd, -8.6, 0.08, -4.6, 28)
+        pond.material = new THREE.MeshStandardMaterial({ color: 0x9db4bd, roughness: 0.25, metalness: 0.1 })
         farm.add(pond)
         farm.add(cyl(3.45, 3.45, 0.08, 0xe3d3a8, -8.6, 0.03, -4.6, 28))
 
@@ -85,8 +85,8 @@ export default function Farm3D({ className = '', interactive = true }: { classNa
         const barn = new THREE.Group()
         barn.position.set(-4.6, 0, -6.4)
         barn.rotation.y = 0.35
-        barn.add(box(7, 3.6, 4.6, 0x8c4a38, 0, 1.8, 0))
-        const roof = new THREE.Mesh(new THREE.ConeGeometry(4.9, 2.4, 4), mat(0x4a2e28))
+        barn.add(box(7, 3.6, 4.6, 0xa34a2e, 0, 1.8, 0))
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(4.9, 2.4, 4), mat(0x7c2d12))
         roof.position.y = 4.8; roof.rotation.y = Math.PI / 4; roof.scale.set(1.18, 1, 0.82)
         roof.castShadow = true
         barn.add(roof)
@@ -108,7 +108,7 @@ export default function Farm3D({ className = '', interactive = true }: { classNa
         coop.position.set(8.4, 0, -3.4)
         coop.rotation.y = -0.5
         coop.add(box(5.4, 2.2, 3.4, 0xe8dcc3, 0, 1.1, 0))
-        const coopRoof = box(5.9, 0.3, 4, 0x16365e, 0, 2.45, 0)
+        const coopRoof = box(5.9, 0.3, 4, 0x9a3412, 0, 2.45, 0)
         coopRoof.rotation.z = 0.1
         coop.add(coopRoof)
         for (let i = 0; i < 4; i++) coop.add(box(0.8, 0.9, 0.14, 0x8a6b45, -1.9 + i * 1.25, 1.2, 1.74))
@@ -144,9 +144,9 @@ export default function Farm3D({ className = '', interactive = true }: { classNa
           g.position.set(x, 0, z)
           g.scale.setScalar(s)
           g.add(cyl(0.22, 0.32, 1.7, 0x7a5230, 0, 0.85, 0, 7))
-          g.add(ball(1.5, 0x4e6b52, 0, 2.7, 0))
-          g.add(ball(1.05, 0x5f7d5a, 0.85, 2.1, 0.3))
-          g.add(ball(0.95, 0x425e48, -0.8, 2.25, -0.25))
+          g.add(ball(1.5, 0xc4633f, 0, 2.7, 0))
+          g.add(ball(1.05, 0xd97706, 0.85, 2.1, 0.3))
+          g.add(ball(0.95, 0x9a3412, -0.8, 2.25, -0.25))
           farm.add(g)
           return g
         }
@@ -194,10 +194,10 @@ export default function Farm3D({ className = '', interactive = true }: { classNa
           bodyM.scale.set(1.25, 0.95, 0.95)
           g.add(bodyM)
           g.add(ball(0.17, color, 0.34, 0.58, 0))
-          const beak = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.22, 6), mat(0xc9a24b))
+          const beak = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.22, 6), mat(0xd9a441))
           beak.position.set(0.55, 0.56, 0); beak.rotation.z = -Math.PI / 2
           g.add(beak)
-          g.add(ball(0.09, 0xdc2626, 0.32, 0.76, 0))
+          g.add(ball(0.09, 0xc0392b, 0.32, 0.76, 0))
           const tailM = box(0.3, 0.34, 0.1, color, -0.38, 0.52, 0)
           tailM.rotation.z = 0.7
           g.add(tailM)
@@ -216,7 +216,7 @@ export default function Farm3D({ className = '', interactive = true }: { classNa
         }
         const sunBall = new THREE.Mesh(
           new THREE.IcosahedronGeometry(2.1, 2),
-          new THREE.MeshBasicMaterial({ color: 0xe8cf8f }),
+          new THREE.MeshBasicMaterial({ color: 0xf59e0b }),
         )
         sunBall.position.set(-26, 17, -30)
         scene.add(sunBall)
@@ -225,7 +225,7 @@ export default function Farm3D({ className = '', interactive = true }: { classNa
           const g = new THREE.Group()
           g.position.set(x, y, z)
           g.scale.setScalar(s)
-          const cm = new THREE.MeshStandardMaterial({ color: 0xf7f5f0, roughness: 1, flatShading: true, transparent: true, opacity: 0.82 })
+          const cm = new THREE.MeshStandardMaterial({ color: 0xfff7ed, roughness: 1, flatShading: true, transparent: true, opacity: 0.82 })
           for (const [cx, cy, r] of [[0, 0, 1.5], [1.5, -0.25, 1.1], [-1.5, -0.3, 1.05], [0.5, 0.55, 1.05]] as const) {
             const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), cm)
             m.position.set(cx, cy, 0)
@@ -310,8 +310,8 @@ export default function Farm3D({ className = '', interactive = true }: { classNa
   if (failed) {
     return (
       <div className={`relative overflow-hidden ${className}`} aria-hidden="true"
-        style={{ background: 'linear-gradient(180deg,#0d1b33 0%,#1d4470 46%,#8a7a52 72%,#5f7355 100%)' }}>
-        <div className="absolute left-[12%] top-[16%] h-16 w-16 rounded-full bg-gold-300 shadow-[0_0_60px_24px_rgba(201,162,75,.55)]" />
+        style={{ background: 'linear-gradient(180deg,#fde8d7 0%,#f9cfae 38%,#e8dcc3 72%,#d9c49a 100%)' }}>
+        <div className="absolute left-[12%] top-[16%] h-16 w-16 rounded-full bg-honey-300 shadow-[0_0_60px_24px_rgba(194,65,12,.55)]" />
         <div className="absolute bottom-[30%] left-[8%] h-10 w-40 rounded-full bg-white/80" />
         <div className="absolute bottom-[38%] right-[10%] h-8 w-32 rounded-full bg-white/70" />
       </div>
@@ -323,7 +323,7 @@ export default function Farm3D({ className = '', interactive = true }: { classNa
       className={className}
       role="img"
       aria-label="3D farm view"
-      style={{ background: 'linear-gradient(180deg,#0d1b33 0%,#1d4470 46%,#8a7a52 72%,#5f7355 100%)' }}
+      style={{ background: 'linear-gradient(180deg,#fde8d7 0%,#f9cfae 38%,#e8dcc3 72%,#d9c49a 100%)' }}
     />
   )
 }

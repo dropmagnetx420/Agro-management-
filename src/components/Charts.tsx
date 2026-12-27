@@ -23,9 +23,9 @@ export function BarChart({ data, aLabel, bLabel, height = 260 }: {
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-4 text-xs font-bold text-stone-600">
-        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[4px] bg-gradient-to-b from-steel-400 to-navy-700" />{aLabel}</span>
-        {bLabel && <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[4px] bg-gradient-to-b from-gold-300 to-gold-600" />{bLabel}</span>}
-        <span className={`ml-auto rounded-full px-3 py-1 text-[12px] font-extrabold transition ${hover !== null && data[hover] ? 'bg-navy-950 text-white' : 'bg-navy-50 text-navy-800'}`}>
+        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[4px] bg-gradient-to-b from-brand-300 to-brand-600" />{aLabel}</span>
+        {bLabel && <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[4px] bg-gradient-to-b from-honey-300 to-honey-600" />{bLabel}</span>}
+        <span className={`ml-auto rounded-full px-3 py-1 text-[12px] font-extrabold transition ${hover !== null && data[hover] ? 'bg-brand-950 text-white' : 'bg-brand-50 text-brand-800'}`}>
           {hover !== null && data[hover]
             ? `${data[hover].label}: ৳${data[hover].a.toLocaleString('en-IN')}${bLabel ? ` · ৳${(data[hover].b || 0).toLocaleString('en-IN')}` : ''}`
             : `${aLabel}${bLabel ? ` / ${bLabel}` : ''}`}
@@ -34,16 +34,16 @@ export function BarChart({ data, aLabel, bLabel, height = 260 }: {
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={aLabel}>
         <defs>
           <linearGradient id={`ga-${gid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#7FA6CC" /><stop offset="100%" stopColor="#16365E" />
+            <stop offset="0%" stopColor="#E8A87C" /><stop offset="100%" stopColor="#C2410C" />
           </linearGradient>
           <linearGradient id={`gb-${gid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#E8CF8F" /><stop offset="100%" stopColor="#A97F2F" />
+            <stop offset="0%" stopColor="#FCD34D" /><stop offset="100%" stopColor="#B45309" />
           </linearGradient>
         </defs>
         {ticks.map((tv, i) => (
           <g key={i}>
-            <line x1={padL} x2={W - 12} y1={y(tv)} y2={y(tv)} stroke="#e3dcc6" strokeDasharray={i ? '3 5' : ''} />
-            <text x={padL - 7} y={y(tv) + 4} textAnchor="end" fontSize="11" fontWeight="600" fill="#7C8798">{fmtShort(tv)}</text>
+            <line x1={padL} x2={W - 12} y1={y(tv)} y2={y(tv)} stroke="#E2D8C9" strokeDasharray={i ? '3 5' : ''} />
+            <text x={padL - 7} y={y(tv) + 4} textAnchor="end" fontSize="11" fontWeight="600" fill="#78716C">{fmtShort(tv)}</text>
           </g>
         ))}
         {data.map((d, i) => {
@@ -52,7 +52,7 @@ export function BarChart({ data, aLabel, bLabel, height = 260 }: {
           const dim = hover !== null && !active
           return (
             <g key={i} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} style={{ cursor: 'pointer' }}>
-              <rect x={padL + slot * i + 2} y={padT - 6} width={slot - 4} height={innerH + 12} fill={active ? 'rgba(44,90,138,.09)' : 'transparent'} rx="10" />
+              <rect x={padL + slot * i + 2} y={padT - 6} width={slot - 4} height={innerH + 12} fill={active ? 'rgba(196,99,63,.09)' : 'transparent'} rx="10" />
               <rect x={bLabel ? cx - bw - 2.5 : cx - bw / 2} y={y(d.a)} width={bw} height={Math.max(base - y(d.a), 3)} rx="5"
                 fill={`url(#ga-${gid})`} opacity={dim ? 0.35 : 1}
                 style={{ transformOrigin: `${cx}px ${base}px`, animation: `growBar .8s cubic-bezier(.22,.8,.3,1) ${i * 45}ms both`, transition: 'opacity .2s' }} />
@@ -61,7 +61,7 @@ export function BarChart({ data, aLabel, bLabel, height = 260 }: {
                   fill={`url(#gb-${gid})`} opacity={dim ? 0.35 : 1}
                   style={{ transformOrigin: `${cx}px ${base}px`, animation: `growBar .8s cubic-bezier(.22,.8,.3,1) ${i * 45 + 60}ms both`, transition: 'opacity .2s' }} />
               )}
-              <text x={cx} y={H - 9} textAnchor="middle" fontSize="11.5" fontWeight={active ? '800' : '600'} fill={active ? '#0D1B33' : '#5B6B80'}>{d.label}</text>
+              <text x={cx} y={H - 9} textAnchor="middle" fontSize="11.5" fontWeight={active ? '800' : '600'} fill={active ? '#1C1917' : '#57534E'}>{d.label}</text>
             </g>
           )
         })}
@@ -74,9 +74,9 @@ export function BarChart({ data, aLabel, bLabel, height = 260 }: {
 export function HBars({ data, format }: { data: { label: string; value: number }[]; format: (v: number) => string }) {
   const max = Math.max(...data.map((d) => Math.abs(d.value)), 1)
   const colors = [
-    'linear-gradient(90deg,#7FA6CC,#16365E)', 'linear-gradient(90deg,#E8CF8F,#A97F2F)',
-    'linear-gradient(90deg,#94A3B8,#475569)', 'linear-gradient(90deg,#A9C2DC,#35648F)',
-    'linear-gradient(90deg,#D9B45B,#8C6D2F)',
+    'linear-gradient(90deg,#D9A05B,#9A3412)', 'linear-gradient(90deg,#FCD34D,#B45309)',
+    'linear-gradient(90deg,#A8A29E,#57534E)', 'linear-gradient(90deg,#E8DCC3,#92400E)',
+    'linear-gradient(90deg,#FBBF24,#92400E)',
   ]
   return (
     <div className="space-y-4">
@@ -86,11 +86,11 @@ export function HBars({ data, format }: { data: { label: string; value: number }
             <span className="font-bold text-stone-700">{d.label}</span>
             <span className={`tnum font-extrabold ${d.value < 0 ? 'text-red-600' : 'text-success'}`}>{format(d.value)}</span>
           </div>
-          <div className="h-3.5 overflow-hidden rounded-full bg-navy-950/[.06] shadow-inner">
+          <div className="h-3.5 overflow-hidden rounded-full bg-brand-950/[.06] shadow-inner">
             <div className="h-full rounded-full"
               style={{
                 width: `${Math.max((Math.abs(d.value) / max) * 100, 2)}%`,
-                background: d.value < 0 ? 'linear-gradient(90deg,#f87171,#dc2626)' : colors[i % colors.length],
+                background: d.value < 0 ? 'linear-gradient(90deg,#E5735F,#C0392B)' : colors[i % colors.length],
                 transition: `width 1s cubic-bezier(.22,.8,.3,1) ${i * 90}ms`,
               }} />
           </div>
@@ -102,7 +102,7 @@ export function HBars({ data, format }: { data: { label: string; value: number }
 }
 
 /** Smooth area/line chart with gradient fill, draw-in animation and hover. */
-export function AreaChart({ data, height = 240, color = '#C9A24B' }: { data: SeriesPoint[]; height?: number; color?: string }) {
+export function AreaChart({ data, height = 240, color = '#F59E0B' }: { data: SeriesPoint[]; height?: number; color?: string }) {
   const [hover, setHover] = useState<number | null>(null)
   const gid = useId().replace(/[:]/g, '')
   const W = 720, H = height, padL = 46, padB = 30, padT = 18
@@ -127,7 +127,7 @@ export function AreaChart({ data, height = 240, color = '#C9A24B' }: { data: Ser
     <div>
       <div className="mb-1 flex min-h-6 items-center justify-end">
         {hover !== null && data[hover] && (
-          <span className="rounded-full bg-navy-950 px-3 py-1 text-[12px] font-extrabold text-white">
+          <span className="rounded-full bg-brand-950 px-3 py-1 text-[12px] font-extrabold text-white">
             {data[hover].label}: ৳{data[hover].a.toLocaleString('en-IN')}
           </span>
         )}
@@ -140,15 +140,15 @@ export function AreaChart({ data, height = 240, color = '#C9A24B' }: { data: Ser
             <stop offset="100%" stopColor={color} stopOpacity="0" />
           </linearGradient>
           <linearGradient id={`ln-${gid}`} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#2C5A8A" /><stop offset="70%" stopColor={color} /><stop offset="100%" stopColor="#C9A24B" />
+            <stop offset="0%" stopColor="#C2410C" /><stop offset="70%" stopColor={color} /><stop offset="100%" stopColor="#F59E0B" />
           </linearGradient>
         </defs>
         {[0, 0.5, 1].map((f) => {
           const v = min + (max - min) * f
           return (
             <g key={f}>
-              <line x1={padL} x2={W - 16} y1={y(v)} y2={y(v)} stroke="#e3dcc6" strokeDasharray="3 5" />
-              <text x={padL - 7} y={y(v) + 4} textAnchor="end" fontSize="11" fontWeight="600" fill="#7C8798">{fmtShort(v)}</text>
+              <line x1={padL} x2={W - 16} y1={y(v)} y2={y(v)} stroke="#E2D8C9" strokeDasharray="3 5" />
+              <text x={padL - 7} y={y(v) + 4} textAnchor="end" fontSize="11" fontWeight="600" fill="#78716C">{fmtShort(v)}</text>
             </g>
           )
         })}
@@ -161,7 +161,7 @@ export function AreaChart({ data, height = 240, color = '#C9A24B' }: { data: Ser
             {hover === i && <line x1={x(i)} x2={x(i)} y1={padT - 4} y2={padT + innerH} stroke={color} strokeDasharray="3 4" opacity="0.5" />}
             <circle cx={x(i)} cy={y(d.a)} r={hover === i ? 6 : 3.8} fill="#fff" stroke={color} strokeWidth="2.6"
               style={{ transition: 'r .18s ease', animation: `fadeIn .4s ease ${0.5 + i * 0.06}s both` }} />
-            <text x={x(i)} y={H - 9} textAnchor="middle" fontSize="11.5" fontWeight={hover === i ? '800' : '600'} fill={hover === i ? '#0D1B33' : '#5B6B80'}>{d.label}</text>
+            <text x={x(i)} y={H - 9} textAnchor="middle" fontSize="11.5" fontWeight={hover === i ? '800' : '600'} fill={hover === i ? '#1C1917' : '#57534E'}>{d.label}</text>
           </g>
         ))}
       </svg>
