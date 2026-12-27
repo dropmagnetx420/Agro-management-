@@ -6,10 +6,9 @@ import Icon from './Icon'
 import { farmDisplayName } from '../lib/format'
 import { useBackLayer } from '../lib/backStack'
 
-/* Unique command-palette search: floating pill trigger with an orange
-   gradient icon + ⌘K chip; opens a premium overlay (module + record
-   search, quick links, recent searches, keyboard navigation).
-   Mobile: icon tap opens a full-width sheet. */
+/* Command-palette search overlay (module + record search, quick links,
+   recent searches, keyboard navigation). Opened by the icon-only header
+   trigger or ⌘K / Ctrl+K. Mobile: icon tap opens a full-width sheet. */
 
 const RECENT_KEY = 'biswas-agro-recent-search-v1'
 

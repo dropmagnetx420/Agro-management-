@@ -28,6 +28,18 @@ export default function Home() {
   const [remote, setRemote] = useState<PublicStats | null>(null)
   const [paletteOpen, setPaletteOpen] = useState(false)
 
+  /* ⌘K / Ctrl+K opens search (icon-only trigger, shortcut kept). */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setPaletteOpen(true)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
   useEffect(() => {
     if (!supabaseConfigured) return
     let alive = true
@@ -79,8 +91,7 @@ export default function Home() {
             <a href="https://bishwasagro.com" target="_blank" rel="noreferrer" className="rounded-full px-3.5 py-2 transition hover:bg-brand-600/10 hover:text-brand-700">bishwasagro.com</a>
           </nav>
           <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <span className="hidden xl:block"><SearchTrigger onOpen={() => setPaletteOpen(true)} /></span>
-            <span className="xl:hidden"><SearchTrigger compact onOpen={() => setPaletteOpen(true)} /></span>
+            <SearchTrigger onOpen={() => setPaletteOpen(true)} />
             <div className="flex rounded-full bg-brand-950/[.06] p-1 text-[13px] font-extrabold ring-1 ring-brand-900/10 sm:text-sm" role="group" aria-label={t(lang, 'language')}>
               {(['bn', 'en'] as const).map((l) => (
                 <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l}

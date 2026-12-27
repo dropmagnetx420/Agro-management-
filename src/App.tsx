@@ -336,18 +336,15 @@ function Shell() {
             <p className="font-display truncate text-lg font-black leading-tight text-brand-950">{pageLabel}</p>
           </div>
 
-          <div className="ml-auto hidden min-w-0 flex-1 justify-end md:flex">
+          <span className="ml-auto shrink-0">
             <SearchTrigger onOpen={() => setPaletteOpen(true)} />
-          </div>
+          </span>
 
           <span className={`hidden h-8 shrink-0 items-center gap-2 rounded-full px-3 text-[11px] font-extrabold ring-1 xl:inline-flex ${supabaseConfigured ? 'bg-success/10 text-success ring-success/30' : 'bg-amber-50 text-amber-800 ring-amber-200'}`}>
             <span className={`h-2 w-2 rounded-full ${supabaseConfigured ? 'live-dot bg-honey-500' : 'bg-amber-500'}`} />
             {supabaseConfigured ? t(lang, 'supabaseOn') : t(lang, 'localMode')}
           </span>
 
-          <span className="ml-auto shrink-0 md:hidden">
-            <SearchTrigger compact onOpen={() => setPaletteOpen(true)} />
-          </span>
           <div className="flex shrink-0 rounded-full bg-brand-950/[.06] p-1 text-[13px] font-extrabold ring-1 ring-brand-900/10 sm:text-sm" role="group" aria-label={t(lang, 'language')}>
             {(['bn', 'en'] as const).map((l) => (
               <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l}
