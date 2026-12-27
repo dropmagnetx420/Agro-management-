@@ -114,14 +114,12 @@ export function Avatar({ name, size = 38 }: { name: string; size?: number }) {
 
 /* ---------------- Profile avatar (header: picture only, no name) ----------------
    Photo when the owner set one (settings.photo, https only), otherwise a
-   premium orange-gradient initials avatar. Ring + soft shadow + status
-   dot; the name/details live inside the profile dropdown, not the header. */
-export function ProfileAvatar({ name, photo, size = 40, dark = false }: {
-  name: string; photo?: string; size?: number; dark?: boolean
+   generic person icon in an orange-gradient circle — deliberately no
+   name or initials in the header. Details live inside the dropdown. */
+export function ProfileAvatar({ photo, size = 40, dark = false }: {
+  photo?: string; size?: number; dark?: boolean
 }) {
   const [broken, setBroken] = useState(false)
-  const clean = String(name || '?').trim()
-  const initial = clean.charAt(0).toUpperCase()
   const showPhoto = !!photo && /^https:\/\//i.test(photo) && !broken
   return (
     <span className="relative inline-grid shrink-0 place-items-center" style={{ width: size, height: size }}>
@@ -131,9 +129,8 @@ export function ProfileAvatar({ name, photo, size = 40, dark = false }: {
           className={`h-full w-full rounded-full object-cover shadow-md ring-2 ${dark ? 'ring-white/40' : 'ring-white'}`} />
       ) : (
         <span aria-hidden="true"
-          className={`grid h-full w-full place-items-center rounded-full bg-gradient-to-br from-honey-400 via-brand-600 to-brand-900 font-black text-white shadow-md shadow-brand-900/30 ring-2 ${dark ? 'ring-white/40' : 'ring-white'}`}
-          style={{ fontSize: size * 0.42 }}>
-          {initial}
+          className={`grid h-full w-full place-items-center rounded-full bg-gradient-to-br from-honey-400 via-brand-600 to-brand-900 text-white shadow-md shadow-brand-900/30 ring-2 ${dark ? 'ring-white/40' : 'ring-white'}`}>
+          <Icon name="user" size={Math.round(size * 0.52)} />
         </span>
       )}
       <span aria-hidden="true"

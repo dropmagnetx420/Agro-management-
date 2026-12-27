@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useStore } from '../lib/store'
 import { t } from '../lib/i18n'
-import { compactMoney, farmDisplayName, fmtDate, money, monthLabel, num, ownerDisplayName, todayISO } from '../lib/format'
+import { compactMoney, farmDisplayName, fmtDate, money, monthLabel, num, todayISO } from '../lib/format'
 import {
   investorStats, productionSeries, rangeBounds, rangeBuckets, rangePL, sectorPL, sum, totals,
   type RangeKey,
@@ -283,8 +283,8 @@ export default function Dashboard({ go }: { go: (page: string) => void }) {
     <div className="space-y-5 sm:space-y-6">
       {/* hero */}
       <section className="dark-panel grad-border rise relative overflow-hidden rounded-[2rem] shadow-2xl shadow-brand-950/35">
-        <Farm3DDeferred className="h-[15rem] w-full min-[400px]:h-[17rem] sm:h-[21rem]" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#141110]/95 via-[#141110]/15 to-transparent" />
+        <Farm3DDeferred className="h-[27rem] w-full min-[400px]:h-[29rem] sm:h-[34rem] lg:h-[38rem]" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#141110]/95 via-transparent to-transparent [background-size:100%_58%] [background-repeat:no-repeat] [background-position:bottom]" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 p-4 text-white sm:p-7">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0">
@@ -293,7 +293,7 @@ export default function Dashboard({ go }: { go: (page: string) => void }) {
                 {t(lang, 'commandCenter')} · {clock.time}
               </p>
               <h1 className="font-display mt-2.5 text-[1.55rem] font-black leading-tight tracking-tight min-[400px]:text-3xl sm:text-[2.6rem]">
-                {greeting}, <span className="text-gradient-brand">{ownerDisplayName(state.settings.owner)}</span>
+                {greeting} · <span className="text-gradient-brand">{farmDisplayName(state.settings.farmName)}</span>
               </h1>
               <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-stone-100/85">
                 <span className="inline-flex items-center gap-1.5"><Icon name="calendar" size={15} className="text-honey-300" />{clock.date}</span>

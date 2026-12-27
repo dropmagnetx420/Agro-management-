@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { useStore } from '../lib/store'
 import { t } from '../lib/i18n'
 import { publicStats } from '../lib/calc'
-import { farmDisplayName, num, ownerDisplayName, todayISO } from '../lib/format'
+import { farmDisplayName, num, todayISO } from '../lib/format'
 import { fetchPublicStats, supabaseConfigured } from '../lib/supabase'
 import type { PublicStats } from '../lib/types'
 import Icon from './Icon'
@@ -105,7 +105,7 @@ export default function Home() {
       {/* Hero with 3D farm */}
       <section className="dark-panel relative overflow-hidden">
         <div className="pattern-dots pointer-events-none absolute inset-0 opacity-20" />
-        <div className="relative mx-auto grid max-w-7xl items-center gap-6 px-4 pb-10 pt-7 sm:px-6 lg:grid-cols-2 lg:gap-8 lg:pb-20 lg:pt-16">
+        <div className="relative mx-auto grid max-w-[90rem] items-center gap-6 px-4 pb-8 pt-7 sm:px-6 lg:min-h-[40rem] lg:grid-cols-[0.78fr_1.22fr] lg:gap-10 lg:px-8 lg:py-10">
           <div className="rise text-white">
             <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-extrabold text-honey-300 ring-1 ring-white/20">
               <span className="live-dot h-2 w-2 rounded-full bg-honey-400" /> {t(lang, 'liveStats')}
@@ -152,9 +152,9 @@ export default function Home() {
           </div>
           <div className="rise rise-1 relative">
             <div className="grad-border relative overflow-hidden rounded-[2rem] shadow-2xl shadow-black/50 ring-1 ring-white/15">
-              <Farm3DDeferred className="h-56 w-full min-[400px]:h-64 sm:h-96 lg:h-[28rem]" />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-brand-950/85 to-transparent px-5 pb-4 pt-14">
-                <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-extrabold text-white">
+              <Farm3DDeferred className="h-[27rem] w-full min-[400px]:h-[29rem] sm:h-[34rem] lg:h-[40rem]" />
+              <div className="pointer-events-none absolute left-3 top-3 max-w-[calc(100%-1.5rem)] rounded-2xl bg-brand-950/55 px-3.5 py-2.5 shadow-lg ring-1 ring-white/20 backdrop-blur-md sm:left-5 sm:top-5 sm:px-4">
+                <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-extrabold text-white sm:text-sm">
                   <span>{t(lang, 'farmToday')}</span>
                   <span className="tnum text-honey-300">{t(lang, 'todayMilk')}: {num(stats.todayMilk, lang, bnNum)} {t(lang, 'litre')}</span>
                   <span className="tnum text-honey-300">{t(lang, 'todayEggs')}: {num(stats.todayEggs, lang, bnNum)} {t(lang, 'pieces')}</span>
@@ -238,7 +238,7 @@ export default function Home() {
             <div className="pattern-dots pointer-events-none absolute inset-0 opacity-20" />
             <div className="relative">
               <p className="mb-1.5 text-xs font-extrabold uppercase tracking-[0.18em] text-honey-300">{t(lang, 'contact')}</p>
-              <h2 className="font-display text-2xl font-black tracking-tight">{ownerDisplayName(profile.owner)}</h2>
+              <h2 className="font-display text-2xl font-black tracking-tight">{farmDisplayName(profile.farmName)}</h2>
               <dl className="mt-5 space-y-3.5 text-sm font-bold">
                 {profile.phone && (
                   <div className="flex items-center gap-3">

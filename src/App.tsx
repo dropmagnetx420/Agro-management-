@@ -9,7 +9,7 @@ const ProfileMenu = lazy(() => import('./components/ProfileMenu'))
 const SearchPalette = lazy(() => import('./components/SearchPalette'))
 import { SearchTrigger } from './components/SearchTrigger'
 import { LangSwitch } from './components/LangSwitch'
-import { farmDisplayName, ownerDisplayName } from './lib/format'
+import { farmDisplayName } from './lib/format'
 import Footer from './components/Footer'
 import { useBackLayer } from './lib/backStack'
 
@@ -258,7 +258,7 @@ function Shell() {
             </p>
           </div>
           <p className="mt-1 text-xs font-medium text-stone-200/70">
-            {canEdit ? t(lang, 'adminPanel') : role === 'investor' ? t(lang, 'investorPanel') : t(lang, 'publicViewer')} · {ownerDisplayName(state.settings.owner)}
+            {canEdit ? t(lang, 'adminPanel') : role === 'investor' ? t(lang, 'investorPanel') : t(lang, 'publicViewer')}
           </p>
           {canEdit && (
             <span className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-honey-500/20 px-2.5 py-1 text-[11px] font-extrabold text-honey-300 ring-1 ring-honey-500/40">

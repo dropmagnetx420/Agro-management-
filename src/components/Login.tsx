@@ -9,7 +9,7 @@ import { hasLocalPin, pinLockRemainingMs, setLocalPin, verifyLocalPin } from '..
 import Icon from './Icon'
 import { BackButton } from './ui'
 import { LangSwitch } from './LangSwitch'
-import { farmDisplayName, ownerDisplayName } from '../lib/format'
+import { farmDisplayName } from '../lib/format'
 const ProfileMenu = lazy(() => import('./ProfileMenu'))
 
 /* Login / signup + the owner-only /fijir gate.
@@ -202,7 +202,7 @@ function AuthShell({ title, sub, children }: { title: string; sub: string; child
           </span>
           <span className="min-w-0">
             <span className="font-display block truncate text-base font-black leading-tight">{farmDisplayName(state.settings.farmName)}</span>
-            <span className="block truncate text-[11px] font-bold text-honey-300">{ownerDisplayName(state.settings.owner)} · {t(lang, 'tagline')}</span>
+            <span className="block truncate text-[11px] font-bold text-honey-300">{t(lang, 'tagline')}</span>
           </span>
         </a>
         <div className="ml-auto flex items-center gap-2">

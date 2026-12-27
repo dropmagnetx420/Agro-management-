@@ -1,6 +1,6 @@
 import { useStore } from '../lib/store'
 import { t } from '../lib/i18n'
-import { farmDisplayName, ownerDisplayName } from '../lib/format'
+import { farmDisplayName } from '../lib/format'
 import Icon from './Icon'
 
 /* Professional footer for the public home and the app panel.
@@ -35,7 +35,7 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
                   {farmDisplayName(s.farmName)}
                 </span>
                 <span className="block truncate text-xs font-bold text-honey-300">
-                  {ownerDisplayName(s.owner)} · {t(lang, 'tagline')}
+                  {t(lang, 'tagline')}
                 </span>
               </span>
             </a>
@@ -84,10 +84,6 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
               {t(lang, 'contact')}
             </h3>
             <ul className="space-y-2.5 text-sm font-bold text-stone-200">
-              <li className="flex items-center gap-2.5">
-                <Icon name="user" size={16} className="shrink-0 text-honey-400" />
-                {ownerDisplayName(s.owner)}
-              </li>
               {s.phone.trim() && (
                 <li>
                   <a href={`tel:${s.phone.replace(/[^+\d]/g, '')}`}

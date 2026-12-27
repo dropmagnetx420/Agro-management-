@@ -65,7 +65,7 @@ export default function ProfileMenu({ dark = false }: { dark?: boolean }) {
         aria-label={t(lang, 'profile')} title={t(lang, 'profile')}
         className="grid h-11 w-11 shrink-0 place-items-center rounded-full transition hover:scale-105 active:scale-95"
       >
-        <ProfileAvatar name={ownerDisplayName(s.owner)} photo={s.photo} size={40} dark={dark} />
+        <ProfileAvatar photo={s.photo} size={40} dark={dark} />
       </button>
 
       {open && (
@@ -74,10 +74,10 @@ export default function ProfileMenu({ dark = false }: { dark?: boolean }) {
           <div className="dark-panel relative px-5 pb-5 pt-6">
             <div className="pattern-dots pointer-events-none absolute inset-0 opacity-25" />
             <div className="relative flex items-center gap-3.5">
-              <ProfileAvatar name={ownerDisplayName(s.owner)} photo={s.photo} size={54} dark />
+              <ProfileAvatar photo={s.photo} size={54} dark />
               <div className="min-w-0">
                 <p className="font-display truncate text-lg font-black leading-tight text-white">{farmDisplayName(s.farmName)}</p>
-                <p className="truncate text-xs font-bold text-honey-300">{ownerDisplayName(s.owner)} · {t(lang, 'tagline')}</p>
+                <p className="truncate text-xs font-bold text-honey-300">{t(lang, 'tagline')}</p>
                 <span className={`mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-extrabold ${
                   canEdit ? 'bg-honey-500/25 text-honey-300 ring-1 ring-honey-500/50' : 'bg-white/10 text-stone-100 ring-1 ring-white/25'
                 }`}>

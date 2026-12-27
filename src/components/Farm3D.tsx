@@ -30,8 +30,12 @@ export default function Farm3D({ className = '', interactive = true, onReady, fa
 
         const scene = new THREE.Scene()
         scene.fog = new THREE.Fog(0xd8ecd2, 42, 95)
-        const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200)
-        camera.position.set(17, 12.5, 19)
+        const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 200)
+        // Closer/lower framing so the farm, animals and signboard fill
+        // the larger hero. Distance adapts in resize() for portrait
+        // phones so nothing important is cropped.
+        let camDist = 20
+        camera.position.set(13.5, 9.5, 15)
 
         const hemi = new THREE.HemisphereLight(0xeaf6ff, 0x5f8f4e, 1.05)
         scene.add(hemi)
@@ -325,7 +329,8 @@ export default function Farm3D({ className = '', interactive = true, onReady, fa
           const cap = box(8.1, 0.24, 0.9, 0x9A3412, 0, 5.18, 0)
           cap.rotation.x = 0.12
           sign.add(cap)
-          sign.position.set(5.2, 0, 12.6)
+          sign.scale.setScalar(1.18)
+          sign.position.set(4.7, 0, 12.8)
           sign.rotation.y = 0.62 // face the camera
           scene.add(sign)
         }
@@ -346,6 +351,9 @@ export default function Farm3D({ className = '', interactive = true, onReady, fa
           const h = mount.clientHeight || 400
           renderer.setSize(w, h)
           camera.aspect = w / h
+          // Portrait: pull back a little so signboard + barn stay in
+          // frame; landscape/desktop: close and prominent.
+          camDist = camera.aspect < 0.75 ? 25 : camera.aspect < 1.15 ? 22 : 19.5
           camera.updateProjectionMatrix()
         }
         resize()
@@ -368,8 +376,8 @@ export default function Farm3D({ className = '', interactive = true, onReady, fa
           mx += (tx - mx) * 0.045
           my += (ty - my) * 0.045
           farm.rotation.y = t * 0.045 + mx * 0.22
-          camera.position.y = 12.5 - my * 1.6
-          camera.lookAt(0, 1.2, 0)
+          camera.position.set(camDist * 0.68, camDist * 0.48 - my * 1.4, camDist * 0.76)
+          camera.lookAt(0, 1.1, 0)
           cows.forEach((c, i) => { c.position.y = Math.abs(Math.sin(t * 1.6 + i * 1.7)) * 0.05 })
           goats.forEach((g, i) => { g.position.y = Math.abs(Math.sin(t * 2.6 + i * 2.3)) * 0.07 })
           chickens.forEach((c, i) => {
