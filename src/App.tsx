@@ -320,12 +320,11 @@ function Shell() {
 
       <header className="no-print sticky top-0 z-30 border-b border-brand-900/[.07] bg-cream/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
-          <button onClick={goBack} aria-label={t(lang, 'backLabel')}
-            className="group inline-flex min-h-11 items-center gap-1.5 rounded-full bg-gradient-to-b from-white to-brand-50 py-2 pl-2.5 pr-4 text-sm font-extrabold text-brand-800 shadow-sm ring-1 ring-brand-900/10 transition hover:ring-brand-600/40 active:scale-95">
-            <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-brand-800 text-white shadow transition group-hover:-translate-x-0.5">
-              <Icon name="arrowLeft" size={15} />
+          <button onClick={goBack} aria-label={t(lang, 'backLabel')} title={t(lang, 'backLabel')}
+            className="group grid h-11 w-11 shrink-0 place-items-center rounded-full transition active:scale-95">
+            <span className="grid h-10 w-10 place-items-center rounded-full bg-white text-brand-700 shadow-sm ring-1 ring-brand-900/10 transition group-hover:text-brand-800 group-hover:ring-brand-600/40">
+              <Icon name="arrowLeft" size={18} />
             </span>
-            {t(lang, 'backLabel')}
           </button>
           <button className="icon-btn !h-11 !w-11 rounded-2xl bg-white/80 shadow-sm ring-1 ring-brand-900/10 lg:hidden" aria-label={t(lang, 'menu')} onClick={() => setMenuOpen(true)}>
             <Icon name="menu" size={22} />

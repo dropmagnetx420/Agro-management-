@@ -208,7 +208,13 @@ function AuthShell({ title, sub, children }: { title: string; sub: string; child
   return (
     <div className="dark-panel relative min-h-dvh overflow-hidden">
       <div className="pattern-dots pointer-events-none absolute inset-0 opacity-20" />
-      <header className="relative z-10 mx-auto flex max-w-6xl items-center gap-3 px-4 py-4 sm:px-6">
+      <header className="relative z-10 mx-auto flex max-w-6xl items-center gap-2 px-4 py-4 sm:gap-3 sm:px-6">
+        <a href="#/" aria-label={t(lang, 'backHome')} title={t(lang, 'backHome')}
+          className="group grid h-11 w-11 shrink-0 place-items-center rounded-full transition active:scale-95">
+          <span className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white ring-1 ring-white/25 backdrop-blur transition group-hover:bg-white/20 group-hover:ring-honey-400/60">
+            <Icon name="arrowLeft" size={18} />
+          </span>
+        </a>
         <a href="#/" className="flex min-w-0 items-center gap-2.5 text-white">
           <span className="grad-border grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-honey-300 via-honey-400 to-honey-600 text-brand-950 shadow-lg">
             <Icon name="sprout" size={22} />
@@ -240,9 +246,6 @@ function AuthShell({ title, sub, children }: { title: string; sub: string; child
               </li>
             ))}
           </ul>
-          <a href="#/" className="mt-8 inline-flex items-center gap-2 text-sm font-extrabold text-honey-300 underline-offset-4 hover:underline">
-            <Icon name="home" size={16} /> {t(lang, 'backHome')}
-          </a>
         </div>
         <section className="card rise rise-1 p-5 min-[400px]:p-6 sm:p-8" aria-label={title}>
           {children}
