@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../lib/store'
+import { useBackLayer } from '../lib/backStack'
 import { t } from '../lib/i18n'
 import type { Settings } from '../lib/types'
 import Icon from './Icon'
@@ -15,6 +16,7 @@ export default function ProfileMenu({ dark = false }: { dark?: boolean }) {
   const s = state.settings
   const toast = useToast()
   const [open, setOpen] = useState(false)
+  useBackLayer(open, () => setOpen(false))
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState<Settings>(s)
   const boxRef = useRef<HTMLDivElement>(null)

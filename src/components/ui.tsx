@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Icon from './Icon'
+import { useBackLayer } from '../lib/backStack'
 
 /* ---------------- CountUp ---------------- */
 export function CountUp({ value, format, duration = 1100 }: {
@@ -145,6 +146,7 @@ export function ConfirmDialog({ title, body, confirmLabel, cancelLabel, onConfir
   title: string; body: string; confirmLabel: string; cancelLabel: string
   onConfirm: () => void; onClose: () => void
 }) {
+  useBackLayer(true, onClose)
   return (
     <div className="fade-in fixed inset-0 z-[70] grid place-items-end bg-brand-950/60 p-0 backdrop-blur-sm sm:place-items-center sm:p-4" role="alertdialog" aria-modal="true" aria-label={title}>
       <div className="sheet-up w-full max-w-sm rounded-t-[1.75rem] bg-white p-6 shadow-2xl sm:rounded-[1.75rem]">

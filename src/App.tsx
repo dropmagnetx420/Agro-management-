@@ -10,6 +10,7 @@ const SearchPalette = lazy(() => import('./components/SearchPalette'))
 import { SearchTrigger } from './components/SearchTrigger'
 import { farmDisplayName, ownerDisplayName } from './lib/format'
 import Footer from './components/Footer'
+import { useBackLayer } from './lib/backStack'
 
 /* Page-level code splitting: the shell loads first, each page is its own
    chunk fetched on navigation (or prefetched on nav hover/focus). */
@@ -79,29 +80,32 @@ function LogoMark({ size = 46 }: { size?: number }) {
    Route obscurity is not security: Supabase Auth + RLS + the admin
    email allowlist are the real boundary (see README). */
 type Route = 'home' | 'login' | 'fijir' | 'app'
-function parseRoute(): Route | 'unknown' {
+/* Panel pages live in the hash (#/app/cattle) so the phone/browser
+   Back button walks back through pages instead of leaving the app. */
+function parseRoute(): { route: Route | 'unknown'; page: string } {
   const h = window.location.hash.replace(/^#/, '').split('?')[0].replace(/\/$/, '')
-  if (h === '' || h === '/') return 'home'
-  if (h === '/login') return 'login'
-  if (h === '/fijir') return 'fijir'
-  if (h === '/app') return 'app'
-  return 'unknown'
+  if (h === '' || h === '/') return { route: 'home', page: 'dashboard' }
+  if (h === '/login') return { route: 'login', page: 'dashboard' }
+  if (h === '/fijir') return { route: 'fijir', page: 'dashboard' }
+  if (h === '/app') return { route: 'app', page: 'dashboard' }
+  if (h.startsWith('/app/')) return { route: 'app', page: h.slice(5) || 'dashboard' }
+  return { route: 'unknown', page: 'dashboard' }
 }
 
 function Shell() {
   const { state, lang, role, canEdit, setLang, supabaseConfigured, authReady, enterPublic, logout } = useStore()
   const toast = useToast()
   const [route, setRoute] = useState<Route>(() => {
-    const r = parseRoute()
+    const r = parseRoute().route
     return r === 'unknown' ? 'home' : r
   })
-  const [page, setPage] = useState('dashboard')
+  const [page, setPage] = useState(() => parseRoute().page)
   const [menuOpen, setMenuOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
 
   useEffect(() => {
     const onHash = () => {
-      const r = parseRoute()
+      const { route: r, page: pg } = parseRoute()
       if (r === 'unknown') {
         window.history.replaceState(null, '', '#/')
         setRoute('home')
@@ -109,9 +113,11 @@ function Shell() {
         return
       }
       setRoute(r)
+      if (r === 'app') setPage(pg)
+      setMenuOpen(false)
       window.scrollTo({ top: 0 })
     }
-    if (parseRoute() === 'unknown') onHash()
+    if (parseRoute().route === 'unknown') onHash()
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -123,8 +129,10 @@ function Shell() {
   }, [route, authReady, role, enterPublic])
 
   useEffect(() => {
-    if (role === 'investor') setPage('investor')
-    if (role === 'admin') setPage('dashboard')
+    if (role === 'investor' && parseRoute().page === 'dashboard') {
+      window.history.replaceState(null, '', '#/app/investor')
+      setPage('investor')
+    }
     if (!role) return
     // Warm the most likely next pages during idle time (never blocks paint).
     const ric = (window as unknown as {
@@ -135,7 +143,27 @@ function Shell() {
     else window.setTimeout(warm, 1200)
   }, [role])
 
-  const go = (p: string) => { setPage(p); setMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  const go = (p: string) => {
+    setMenuOpen(false)
+    const target = p === 'dashboard' ? '#/app' : `#/app/${p}`
+    if (window.location.hash === target) { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+    else window.location.hash = target // pushes history -> Back returns here
+  }
+  /* Back pill: previous page in history; from dashboard, back to home.
+     Deep-link with no internal history falls back to dashboard/home. */
+  const goBack = () => {
+    if (page !== 'dashboard') {
+      if (window.history.length > 1) window.history.back()
+      else go('dashboard')
+      // If back landed outside the panel (deep link), recover to dashboard.
+      window.setTimeout(() => {
+        if (parseRoute().route !== 'app') window.location.hash = '#/app'
+      }, 350)
+    } else {
+      window.location.hash = '#/'
+    }
+  }
+  useBackLayer(menuOpen, () => setMenuOpen(false))
 
   /* ⌘K / Ctrl+K opens the command-palette search. */
   useEffect(() => {
@@ -154,7 +182,7 @@ function Shell() {
     if (route !== 'app') return
     try {
       const target = sessionStorage.getItem('biswas-agro-target-page')
-      if (target) { sessionStorage.removeItem('biswas-agro-target-page'); setPage(target) }
+      if (target) { sessionStorage.removeItem('biswas-agro-target-page'); window.location.hash = target === 'dashboard' ? '#/app' : `#/app/${target}` }
     } catch { /* noop */ }
   }, [route])
 
@@ -192,13 +220,13 @@ function Shell() {
   const sidebar = (
     <div className="relative flex h-full flex-col overflow-hidden">
       <div className="pattern-dots pointer-events-none absolute inset-x-0 top-0 h-44 opacity-30 [mask-image:linear-gradient(180deg,black,transparent)]" />
-      <div className="relative flex items-center gap-3 px-5 pb-5 pt-6">
+      <a href="#/" className="relative flex items-center gap-3 px-5 pb-5 pt-6" aria-label={t(lang, 'home')}>
         <LogoMark />
         <div className="min-w-0">
           <p className="font-display truncate text-[1.15rem] font-black leading-tight text-white">{farmDisplayName(state.settings.farmName)}</p>
           <p className="truncate text-[11px] font-semibold text-stone-300/70">{t(lang, 'appTag')}</p>
         </div>
-      </div>
+      </a>
 
       <nav className="scrollbar-thin relative flex-1 space-y-6 overflow-y-auto px-4 pb-4" aria-label="Main">
         <div className="space-y-1">
@@ -292,6 +320,13 @@ function Shell() {
 
       <header className="no-print sticky top-0 z-30 border-b border-brand-900/[.07] bg-cream/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
+          <button onClick={goBack} aria-label={t(lang, 'backLabel')}
+            className="group inline-flex min-h-11 items-center gap-1.5 rounded-full bg-gradient-to-b from-white to-brand-50 py-2 pl-2.5 pr-4 text-sm font-extrabold text-brand-800 shadow-sm ring-1 ring-brand-900/10 transition hover:ring-brand-600/40 active:scale-95">
+            <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-brand-800 text-white shadow transition group-hover:-translate-x-0.5">
+              <Icon name="arrowLeft" size={15} />
+            </span>
+            {t(lang, 'backLabel')}
+          </button>
           <button className="icon-btn !h-11 !w-11 rounded-2xl bg-white/80 shadow-sm ring-1 ring-brand-900/10 lg:hidden" aria-label={t(lang, 'menu')} onClick={() => setMenuOpen(true)}>
             <Icon name="menu" size={22} />
           </button>

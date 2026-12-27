@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { EntityDef, FieldDef, Rec } from '../lib/types'
 import { useStore } from '../lib/store'
+import { useBackLayer } from '../lib/backStack'
 import { entityByKey } from '../lib/entities'
 import { t } from '../lib/i18n'
 import { downloadCSV, farmDisplayName, fmtDate, money, num, todayISO, uid } from '../lib/format'
@@ -56,6 +57,7 @@ export default function EntityPage({ defKey }: { defKey: string }) {
   const [bulkDeleting, setBulkDeleting] = useState(false)
 
   useEffect(() => { setShown(PAGE); setSelected(new Set()) }, [query, filterField, filterValue, def.key])
+  useBackLayer(formOpen, () => setFormOpen(false))
 
   const selectFields = def.fields.filter((f) => f.type === 'select')
   const tableFields = def.fields.filter((f) => f.table)

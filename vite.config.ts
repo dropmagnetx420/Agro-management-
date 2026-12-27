@@ -7,6 +7,17 @@ export default defineConfig({
   // Netlify and Vercel (root) without changes.
   base: './',
   plugins: [react(), tailwindcss()],
+  resolve: {
+    // Preact compat: same React API surface this app uses (hooks, lazy,
+    // Suspense, useId) at a fraction of react-dom's size — vendor chunk
+    // drops from ~69 kB gzip to ~15 kB. Types still come from @types/react.
+    alias: {
+      react: 'preact/compat',
+      'react-dom': 'preact/compat',
+      'react-dom/client': 'preact/compat/client',
+      'react/jsx-runtime': 'preact/jsx-runtime',
+    },
+  },
   build: {
     chunkSizeWarningLimit: 900,
     // Inline tiny assets only; keep JS/CSS as cacheable files.
@@ -20,7 +31,7 @@ export default defineConfig({
           if (!id.includes('node_modules')) return undefined
           if (id.includes('/three/')) return 'three'
           if (id.includes('@supabase')) return 'supabase'
-          if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/scheduler/')) return 'react-vendor'
+          if (id.includes('/preact/') || id.includes('/react/') || id.includes('/react-dom/') || id.includes('/scheduler/')) return 'vendor'
           return undefined
         },
       },

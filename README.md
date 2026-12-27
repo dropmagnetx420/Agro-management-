@@ -168,3 +168,23 @@ FS Foisal Studios · বিশ্বাস এগ্রো
 - **Import/CSV:** backup import is size-capped (5 MB) and schema-validated (allowlisted entities/settings, no prototype pollution); CSV export neutralizes spreadsheet formula injection.
 - **Headers:** CSP + referrer policy via `<meta>` (GitHub Pages cannot set headers). On Vercel/Netlify, also set real `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `Referrer-Policy` headers.
 - **Secrets:** only the Supabase `anon` key belongs in the frontend (safe with RLS). Never put `service_role` in `VITE_` env vars.
+
+## ⚡ Performance (v7)
+
+- **Preact compat** replaces react-dom at runtime (Vite alias in `vite.config.ts`):
+  vendor chunk ~69 kB → ~8 kB gzip. The app only uses hooks/lazy/Suspense/useId,
+  all supported by preact/compat; types still come from `@types/react`.
+- **Service worker + PWA manifest** (`public/sw.js`, `public/manifest.webmanifest`):
+  hashed assets cache-first, navigations network-first (new deploys show
+  immediately, cached shell is offline fallback), fonts cached, Supabase API
+  never cached. GitHub Pages cannot set cache headers, so the SW is the
+  repeat-visit speed layer. Bump `VERSION` in `sw.js` to force-clear caches.
+- **3D farm**: static green hero paints instantly; Three.js (~181 kB gzip)
+  loads only on desktop + fast connection + hero visible + browser idle.
+  Mobile / 2G-3G / data-saver never download it.
+- **Fonts**: async stylesheet (never blocks first paint), Hind Siliguri +
+  Fraunces display only, `display=swap`.
+- **Back navigation**: panel pages live in the hash (`#/app/cattle`), so the
+  phone/browser Back button walks back through pages; opening a form/modal
+  pushes a layer so Back closes it first. A visible ← ফিরে যান / Back pill
+  sits at the top-left of the panel header.

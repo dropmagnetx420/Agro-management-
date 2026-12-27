@@ -4,6 +4,7 @@ import { t } from '../lib/i18n'
 import { ENTITY_META } from '../lib/entityMeta'
 import Icon from './Icon'
 import { farmDisplayName } from '../lib/format'
+import { useBackLayer } from '../lib/backStack'
 
 /* Unique command-palette search: floating pill trigger with an orange
    gradient icon + ⌘K chip; opens a premium overlay (module + record
@@ -26,6 +27,7 @@ export default function SearchPalette({ open, onClose, onNavigate }: {
     try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]') as string[] } catch { return [] }
   })
   const inputRef = useRef<HTMLInputElement>(null)
+  useBackLayer(open, onClose)
 
   useEffect(() => {
     if (!open) return

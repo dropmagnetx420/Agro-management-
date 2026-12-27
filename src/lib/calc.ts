@@ -117,3 +117,104 @@ export function publicStats(data: DataMap, today: string, settings?: Settings): 
       : undefined,
   }
 }
+
+/* ---------------- Dashboard time ranges ---------------- */
+export type RangeKey = 'today' | 'week' | 'month' | 'year' | 'all'
+
+const iso = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const addDays = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x }
+
+export interface RangeBounds { from: string; to: string; prevFrom: string; prevTo: string; days: number }
+
+/** Current period + the comparable previous period (same length). */
+export function rangeBounds(range: RangeKey, today: string): RangeBounds {
+  const now = new Date(today + 'T00:00:00')
+  if (range === 'today') {
+    return { from: today, to: today, prevFrom: iso(addDays(now, -1)), prevTo: iso(addDays(now, -1)), days: 1 }
+  }
+  if (range === 'week') {
+    return { from: iso(addDays(now, -6)), to: today, prevFrom: iso(addDays(now, -13)), prevTo: iso(addDays(now, -7)), days: 7 }
+  }
+  if (range === 'month') {
+    const start = new Date(now.getFullYear(), now.getMonth(), 1)
+    const prevStart = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+    const prevEnd = addDays(start, -1)
+    const elapsed = now.getDate()
+    const prevTo = new Date(prevStart.getFullYear(), prevStart.getMonth(), Math.min(elapsed, prevEnd.getDate()))
+    return { from: iso(start), to: today, prevFrom: iso(prevStart), prevTo: iso(prevTo), days: elapsed }
+  }
+  if (range === 'year') {
+    const start = new Date(now.getFullYear(), 0, 1)
+    const prevStart = new Date(now.getFullYear() - 1, 0, 1)
+    const prevTo = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate())
+    const days = Math.round((now.getTime() - start.getTime()) / 86400000) + 1
+    return { from: iso(start), to: today, prevFrom: iso(prevStart), prevTo: iso(prevTo), days }
+  }
+  return { from: '0000-01-01', to: '9999-12-31', prevFrom: '', prevTo: '', days: 0 }
+}
+
+export const inRange = (date: unknown, from: string, to: string) => {
+  const d = String(date || '')
+  return d >= from && d <= to
+}
+
+export function sumIn(recs: Rec[] = [], from: string, to: string, key = 'amount', dateKey = 'date') {
+  if (!from) return 0
+  return recs.reduce((s, r) => (inRange(r[dateKey], from, to) ? s + (Number(r[key]) || 0) : s), 0)
+}
+
+export interface RangePL { income: number; expense: number; profit: number; invested: number; paidOut: number }
+
+export function rangePL(data: DataMap, from: string, to: string): RangePL {
+  const income = sumIn(data.income, from, to)
+  const expense = sumIn(data.expenses, from, to)
+  return {
+    income, expense, profit: income - expense,
+    invested: sumIn(data.investments, from, to),
+    paidOut: sumIn((data.distributions || []).filter((d) => d.status === 'paid'), from, to, 'payout', 'date'),
+  }
+}
+
+export interface Bucket { key: string; income: number; expense: number; profit: number; cumulative: number }
+
+/** Chart buckets sized to the range: daily for week/month, monthly for year/all. */
+export function rangeBuckets(data: DataMap, range: RangeKey, today: string): Bucket[] {
+  const now = new Date(today + 'T00:00:00')
+  const keys: string[] = []
+  if (range === 'today' || range === 'week') {
+    const n = range === 'today' ? 14 : 7
+    for (let i = n - 1; i >= 0; i--) keys.push(iso(addDays(now, -i)))
+  } else if (range === 'month') {
+    for (let d = 1; d <= now.getDate(); d++) keys.push(iso(new Date(now.getFullYear(), now.getMonth(), d)))
+  } else {
+    const months = range === 'year' ? now.getMonth() + 1 : 12
+    for (let i = months - 1; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
+      keys.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`)
+    }
+  }
+  const daily = keys[0]?.length === 10
+  const match = (r: Rec, k: string) => (daily ? String(r.date) === k : monthKey(String(r.date)) === k)
+  let cum = 0
+  return keys.map((key) => {
+    const income = sum((data.income || []).filter((r) => match(r, key)))
+    const expense = sum((data.expenses || []).filter((r) => match(r, key)))
+    cum += income - expense
+    return { key, income, expense, profit: income - expense, cumulative: cum }
+  })
+}
+
+/** Daily production (milk L incl. goat milk, eggs) for the last n days. */
+export function productionSeries(data: DataMap, today: string, days = 14) {
+  const now = new Date(today + 'T00:00:00')
+  return Array.from({ length: days }, (_, i) => {
+    const date = iso(addDays(now, -(days - 1 - i)))
+    const rows = (data.production || []).filter((p) => p.date === date)
+    return {
+      date,
+      milk: sum(rows.filter((p) => p.item === 'milk' || p.item === 'goatMilk'), 'qty'),
+      eggs: sum(rows.filter((p) => p.item === 'egg'), 'qty'),
+    }
+  })
+}

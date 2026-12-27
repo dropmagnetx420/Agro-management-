@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { slowConnection } from '../lib/config'
+import { isSmallScreen, slowConnection } from '../lib/config'
 
 const Farm3D = lazy(() => import('./Farm3D'))
 
@@ -47,7 +47,8 @@ export function StaticFarmHero({ className = '' }: { className?: string }) {
 export default function Farm3DDeferred({ className = '' }: { className?: string }) {
   const ref = useRef<HTMLDivElement>(null)
   const [ready, setReady] = useState(false)
-  const [skip] = useState(() => slowConnection())
+  /* Mobile / slow / data-saver: static hero only, Three.js never downloads. */
+  const [skip] = useState(() => slowConnection() || isSmallScreen())
 
   useEffect(() => {
     if (skip) return
@@ -59,8 +60,8 @@ export default function Farm3DDeferred({ className = '' }: { className?: string 
       const ric = (window as unknown as {
         requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
       }).requestIdleCallback
-      if (ric) idleId = ric(() => setReady(true), { timeout: 1500 })
-      else timer = window.setTimeout(() => setReady(true), 300)
+      if (ric) idleId = ric(() => setReady(true), { timeout: 4000 })
+      else timer = window.setTimeout(() => setReady(true), 2500)
     }
     const io = new IntersectionObserver(
       (entries) => {
