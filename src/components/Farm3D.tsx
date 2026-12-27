@@ -328,10 +328,39 @@ export default function Farm3D({ className = '', interactive = true, onReady, fa
           const cap = box(8.1, 0.24, 0.9, 0x9A3412, 0, 5.18, 0)
           cap.rotation.x = 0.12
           sign.add(cap)
-          sign.scale.setScalar(1)
-          sign.position.set(3.6, 0, 11.6)
+          sign.scale.setScalar(0.62) // small, standard signboard — readable, never covers the farm
+          sign.position.set(4.4, 0, 12.2)
           sign.rotation.y = 0.55 // face the camera
           scene.add(sign)
+
+          // ---- Farm name written on the barn (bari) ----
+          // Cream board under the barn roof trim, same brand style.
+          const barnCanvas = document.createElement('canvas')
+          barnCanvas.width = 1024; barnCanvas.height = 224
+          const bctx = barnCanvas.getContext('2d')
+          if (bctx) {
+            bctx.fillStyle = '#FAF7F2'; bctx.fillRect(0, 0, 1024, 224)
+            bctx.strokeStyle = '#C2410C'; bctx.lineWidth = 16; bctx.strokeRect(12, 12, 1000, 200)
+            bctx.fillStyle = '#1C1917'; bctx.textAlign = 'center'; bctx.textBaseline = 'middle'
+            let bSize = 128
+            bctx.font = `900 ${bSize}px "Hind Siliguri", "Noto Sans Bengali", sans-serif`
+            while (bctx.measureText(farmName).width > 920 && bSize > 52) {
+              bSize -= 8
+              bctx.font = `900 ${bSize}px "Hind Siliguri", "Noto Sans Bengali", sans-serif`
+            }
+            bctx.fillText(farmName, 512, 118)
+            const barnTex = new THREE.CanvasTexture(barnCanvas)
+            barnTex.colorSpace = THREE.SRGBColorSpace
+            barnTex.anisotropy = 4
+            const barnBoard = new THREE.Mesh(
+              new THREE.BoxGeometry(5.9, 1.29, 0.14),
+              [boardSide, boardSide, boardSide, boardSide,
+                new THREE.MeshStandardMaterial({ map: barnTex, roughness: 0.65 }), boardSide],
+            )
+            barnBoard.position.set(0, 3.02, 2.42)
+            barnBoard.castShadow = true
+            barn.add(barnBoard)
+          }
         }
 
         // interaction: slow rotation + mouse parallax

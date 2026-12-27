@@ -26,8 +26,9 @@ export function StaticFarmHero({ className = '', farmName = 'বিশ্বা�
       {/* barn silhouette */}
       <div className="absolute bottom-[24%] left-[10%] hidden sm:block">
         <div className="mx-auto h-0 w-0 border-x-[34px] border-b-[26px] border-x-transparent border-b-[#7c2d12]" />
-        <div className="h-12 w-[68px] rounded-sm bg-[#a34a2e] shadow-lg">
-          <div className="mx-auto mt-3 h-8 w-6 rounded-t-md bg-[#5d2d1d]" />
+        <div className="w-[92px] rounded-sm bg-[#a34a2e] pb-1.5 shadow-lg">
+          <div className="mx-1 mt-1 truncate rounded-[3px] bg-[#FAF7F2] px-1 py-0.5 text-center text-[10px] font-black leading-tight text-stone-900 ring-2 ring-[#C2410C]">{farmName}</div>
+          <div className="mx-auto mt-1.5 h-8 w-6 rounded-t-md bg-[#5d2d1d]" />
         </div>
       </div>
       {/* trees */}
@@ -40,13 +41,13 @@ export function StaticFarmHero({ className = '', farmName = 'বিশ্বা�
       ))}
       {/* entrance signboard with the farm name */}
       <div className="absolute bottom-[7%] left-1/2 -translate-x-1/2 sm:left-auto sm:right-[7%] sm:translate-x-0">
-        <div className="rounded-xl bg-[#FAF7F2] px-4 py-2.5 text-center shadow-xl ring-4 ring-[#C2410C] sm:px-6 sm:py-3">
-          <p className="font-display whitespace-nowrap text-xl font-black leading-tight text-stone-900 sm:text-3xl">{farmName}</p>
-          <p className="whitespace-nowrap text-xs font-bold text-[#9A3412] sm:text-sm">খামার থেকে আপনার ঘরে</p>
+        <div className="rounded-lg bg-[#FAF7F2] px-3 py-1.5 text-center shadow-lg ring-[3px] ring-[#C2410C] sm:px-4 sm:py-2">
+          <p className="font-display whitespace-nowrap text-sm font-black leading-tight text-stone-900 sm:text-lg">{farmName}</p>
+          <p className="whitespace-nowrap text-[10px] font-bold text-[#9A3412] sm:text-xs">খামার থেকে আপনার ঘরে</p>
         </div>
         <div className="mx-auto flex w-3/4 justify-between" aria-hidden="true">
-          <span className="h-7 w-2 rounded-b bg-[#7a5230] sm:h-10" />
-          <span className="h-7 w-2 rounded-b bg-[#7a5230] sm:h-10" />
+          <span className="h-5 w-1.5 rounded-b bg-[#7a5230] sm:h-7" />
+          <span className="h-5 w-1.5 rounded-b bg-[#7a5230] sm:h-7" />
         </div>
       </div>
       <div className="absolute inset-x-0 bottom-0 h-[18%] bg-gradient-to-t from-[#2e7d32]/35 to-transparent" />

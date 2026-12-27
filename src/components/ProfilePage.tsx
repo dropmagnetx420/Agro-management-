@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../lib/store'
 import { t } from '../lib/i18n'
 import { publicStats } from '../lib/calc'
@@ -12,19 +12,33 @@ import { SearchTrigger } from './SearchTrigger'
 import ProfileButton from './ProfileButton'
 import { BackButton, CountUp, useToast } from './ui'
 import ProfileAvatar from './ProfileAvatar'
+import { fileToAvatarDataUrl, isSafeAvatarUrl } from '../lib/avatar'
 import { Suspense, lazy } from 'react'
 const SearchPalette = lazy(() => import('./SearchPalette'))
 
 /* Dedicated farm profile page (#/profile). Everyone can view it;
    only the owner/admin can edit (store guard backs this up). */
 export default function ProfilePage() {
-  const { state, lang, canEdit, user, updateSettings, logout, isLoggedIn, authReady } = useStore()
+  const { state, lang, canEdit, user, updateSettings, logout, isLoggedIn, authReady, myAvatar, setMyAvatar } = useStore()
   const s = state.settings
   const toast = useToast()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState<Settings>(s)
   const [remote, setRemote] = useState<PublicStats | null>(null)
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [pendingPhoto, setPendingPhoto] = useState<string | null>(null)
+  const [photoLink, setPhotoLink] = useState('')
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  const pickPhoto = async (file?: File) => {
+    if (!file) return
+    try {
+      setPendingPhoto(await fileToAvatarDataUrl(file))
+      setPhotoLink('')
+    } catch (err) {
+      toast(t(lang, err instanceof Error && err.message === 'too-large' ? 'photoTooLarge' : 'photoInvalid'))
+    }
+  }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -255,6 +269,69 @@ export default function ProfilePage() {
           </form>
         ) : (
           <>
+
+            {/* My photo — each logged-in user's OWN picture */}
+            {loggedIn && (
+              <section className="mx-2 mt-7 sm:mx-6" aria-label={t(lang, 'myPhoto')}>
+                <h3 className="font-display mb-3.5 flex items-center gap-2 text-xl font-black text-brand-950">
+                  <Icon name="camera" size={20} className="text-brand-600" /> {t(lang, 'myPhoto')}
+                </h3>
+                <div className="card flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-6">
+                  <button type="button" onClick={() => fileRef.current?.click()}
+                    aria-label={t(lang, 'changePhoto')} title={t(lang, 'changePhoto')}
+                    className="group relative mx-auto shrink-0 rounded-full transition hover:scale-[1.03] active:scale-95 sm:mx-0">
+                    <ProfileAvatar photo={pendingPhoto ?? myAvatar} size={104} />
+                    <span className="absolute -bottom-1 -right-1 grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-brand-800 text-white shadow-lg ring-[3px] ring-white transition group-hover:scale-110">
+                      <Icon name="camera" size={17} />
+                    </span>
+                  </button>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium leading-relaxed text-stone-500">{t(lang, 'myPhotoNote')}</p>
+                    <input ref={fileRef} type="file" accept="image/*" className="hidden"
+                      aria-label={t(lang, 'uploadPhoto')}
+                      onChange={(e) => { void pickPhoto(e.target.files?.[0]); e.target.value = '' }} />
+                    <div className="mt-3.5 flex flex-wrap gap-2">
+                      <button type="button" className="btn btn-primary" onClick={() => fileRef.current?.click()}>
+                        <Icon name="image" size={15} /> {t(lang, 'uploadPhoto')}
+                      </button>
+                      {(pendingPhoto ?? myAvatar) && (
+                        <button type="button" className="btn btn-ghost" onClick={() => {
+                          setPendingPhoto(null); setPhotoLink(''); setMyAvatar(null); toast(t(lang, 'photoRemoved'))
+                        }}>
+                          <Icon name="trash" size={15} /> {t(lang, 'removePhoto')}
+                        </button>
+                      )}
+                    </div>
+                    <div className="mt-3.5 flex gap-2">
+                      <input className="input min-w-0 flex-1" type="url" inputMode="url" placeholder="https://…"
+                        aria-label={t(lang, 'photoLink')} value={photoLink}
+                        onChange={(e) => {
+                          setPhotoLink(e.target.value)
+                          const v = e.target.value.trim()
+                          setPendingPhoto(v && isSafeAvatarUrl(v) ? v : null)
+                        }} />
+                    </div>
+                    <p className="mt-1.5 text-xs font-bold text-stone-400">{t(lang, 'photoLink')}</p>
+                    {pendingPhoto && pendingPhoto !== myAvatar && (
+                      <div className="rise mt-4 flex gap-2.5">
+                        <button type="button" className="btn btn-ghost flex-1 sm:flex-none sm:!px-7"
+                          onClick={() => { setPendingPhoto(null); setPhotoLink('') }}>
+                          {t(lang, 'cancel')}
+                        </button>
+                        <button type="button" className="btn btn-primary flex-1 sm:flex-none sm:!px-7"
+                          onClick={() => {
+                            setMyAvatar(pendingPhoto); setPendingPhoto(null); setPhotoLink('')
+                            toast(t(lang, 'photoSaved'))
+                          }}>
+                          <Icon name="check" size={15} /> {t(lang, 'save')}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </section>
+            )}
+
             {/* Farm stats */}
             <section className="mx-2 mt-7 sm:mx-6" aria-label={t(lang, 'farmAtGlance')}>
               <h3 className="font-display mb-3.5 flex items-center gap-2 text-xl font-black text-brand-950">

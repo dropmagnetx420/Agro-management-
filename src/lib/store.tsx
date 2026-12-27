@@ -5,6 +5,7 @@ import { todayISO } from './format'
 import { supabaseConfigured } from './config'
 import { ensureEnLoaded } from './i18n'
 import { isLocalAdminUnlocked, lockLocalAdmin } from './localAdmin'
+import { isSafeAvatarUrl, loadAvatar, saveAvatarLocal } from './avatar'
 
 /* Production storage: starts completely empty — no sample data.
    Fake figures must never appear in a live investor app. */
@@ -53,6 +54,9 @@ interface Store {
   /* True only for a real session: Supabase user, resolved
      admin/investor role, or local admin PIN. Public view is not login. */
   isLoggedIn: boolean
+  /* Logged-in user's OWN picture (not the farm profile photo). */
+  myAvatar: string
+  setMyAvatar: (url: string | null) => void
   investorId: string
   enterPublic: () => void
   enterLocalAdmin: () => void
@@ -85,9 +89,39 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [investorId, setInvestorIdState] = useState<string>(() => {
     try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null')?.investorId || '' } catch { return '' }
   })
+  const [myAvatar, setMyAvatarState] = useState('')
   const first = useRef(true)
 
   const role: Role | null = authRole ?? (localAdmin ? 'admin' : publicView ? 'public' : null)
+  /* Avatar identity: Supabase user id/email/phone, else local admin. */
+  const avatarIdentity = user ? (user.id || user.email || user.phone) : localAdmin ? 'local-admin' : ''
+
+  useEffect(() => {
+    setMyAvatarState(avatarIdentity ? loadAvatar(avatarIdentity) : '')
+    if (!supabaseConfigured || !user) return
+    let alive = true
+    void import('./supabase')
+      .then((m) => m.fetchAvatarUrl(user.id))
+      .then((remote) => {
+        if (alive && remote && isSafeAvatarUrl(remote)) {
+          setMyAvatarState(remote)
+          saveAvatarLocal(avatarIdentity, remote)
+        }
+      })
+      .catch(() => undefined)
+    return () => { alive = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [avatarIdentity])
+
+  const setMyAvatar = useCallback((url: string | null) => {
+    if (!avatarIdentity) return
+    const safe = url && isSafeAvatarUrl(url) ? url : null
+    setMyAvatarState(safe || '')
+    saveAvatarLocal(avatarIdentity, safe)
+    if (supabaseConfigured && user) {
+      void import('./supabase').then((m) => m.saveAvatarUrl(user.id, safe)).catch(() => undefined)
+    }
+  }, [avatarIdentity, user])
 
   useEffect(() => {
     if (first.current) { first.current = false }
@@ -186,6 +220,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     user,
     authReady,
     isLoggedIn,
+    myAvatar,
+    setMyAvatar,
     investorId: investorId || state.data.investors?.[0]?.id || '',
     enterPublic,
     enterLocalAdmin,
@@ -228,7 +264,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return count
     },
     supabaseConfigured,
-  }), [state, role, canEdit, user, authReady, isLoggedIn, investorId, enterPublic, enterLocalAdmin, logout, setInvestorId])
+  }), [state, role, canEdit, user, authReady, isLoggedIn, myAvatar, setMyAvatar, investorId, enterPublic, enterLocalAdmin, logout, setInvestorId])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

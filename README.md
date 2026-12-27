@@ -45,7 +45,7 @@ Roles are never self-selected: admin = the deploy-time admin Gmail allowlist (`V
 
 ## 🚀 লাইভ লঞ্চ চেকলিস্ট / Production launch checklist
 
-1. **Supabase:** নতুন প্রজেক্ট বানিয়ে SQL Editor-এ একে একে `supabase/01_schema.sql`, `supabase/02_rls.sql`, `supabase/03_public_stats.sql` চালান (03-এ `owner@gmail.com` বদলে আসল অ্যাডমিন Gmail বসান)।
+1. **Supabase:** নতুন প্রজেক্ট বানিয়ে SQL Editor-এ একে একে `supabase/01_schema.sql`, `supabase/02_rls.sql`, `supabase/03_public_stats.sql`, `supabase/04_avatar.sql` চালান (03-এ `owner@gmail.com` বদলে আসল অ্যাডমিন Gmail বসান)।
 2. **Env + অ্যাডমিন Gmail:** হোস্টিংয়ে `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` ও **`VITE_ADMIN_EMAILS=আপনার-admin@gmail.com`** সেট করুন — এই Gmail দিয়েই `#/fijir`-এ অ্যাডমিন লগইন হবে।
 3. **Google login:** Supabase **Authentication → Providers → Google** চালু করুন (Google Cloud OAuth client ID/secret বসান), আর **Authentication → URL Configuration**-এ Site URL ও Redirect URL-এ আপনার ডোমেইন (যেমন `https://dropmagnetx420.github.io/Agro-management-/`) যোগ করুন। মোবাইল OTP চাইলে **Authentication → Providers → Phone**-এ SMS provider (Twilio ইত্যাদি) সেট করুন।
 4. **ডিপ্লয়:** GitHub-এ পুশ → Vercel import (Vite preset) অথবা GitHub Pages (`gh-pages` ব্রাঞ্চ)। প্রতিটি পুশে অটো ডিপ্লয়।
@@ -78,6 +78,7 @@ bun run build      # production build -> dist/
    - `supabase/01_schema.sql` — টেবিল (`farm_records`, `profiles`)
    - `supabase/02_rls.sql` — Row Level Security (অ্যাডমিন = পুরো অ্যাক্সেস, বিনিয়োগকারী = শুধু দেখা, লগইন ছাড়া = আর্থিক ডাটায় কোনো অ্যাক্সেস নেই)
    - `supabase/03_public_stats.sql` — হোম পেজের পাবলিক পরিসংখ্যান (শুধু সংখ্যা, টাকার হিসাব নয়); `owner@gmail.com` বদলে অ্যাডমিন Gmail বসান
+   - `supabase/04_avatar.sql` — প্রতিটি ইউজারের নিজের প্রোফাইল ছবি (profiles.avatar_url)
 3. **Project Settings → API** থেকে `Project URL` আর `anon public` key নিন।
 4. প্রজেক্টের রুটে `.env` ফাইল বানান (`.env.example` দেখুন):
 
@@ -147,7 +148,7 @@ src/
     calc.ts               লাভ, অংশ, ROI হিসাব
     i18n.ts, format.ts    ভাষা ও ৳/তারিখ ফরম্যাট
 supabase/
-  01_schema.sql  02_rls.sql  03_public_stats.sql
+  01_schema.sql  02_rls.sql  03_public_stats.sql  04_avatar.sql
 ```
 
 নতুন মডিউল যোগ করতে শুধু `src/lib/entities.ts`-এ একটা কনফিগ যোগ করলেই হবে — টেবিল, ফর্ম, সার্চ, CSV সব অটো তৈরি হয়ে যাবে।

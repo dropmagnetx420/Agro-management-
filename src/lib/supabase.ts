@@ -216,3 +216,21 @@ export async function publishPublicStats(stats: PublicStats): Promise<void> {
     .upsert({ id: 1, stats, updated_at: new Date().toISOString() }, { onConflict: 'id' })
   if (error) throw error
 }
+
+/* Per-user avatar (profiles.avatar_url, see supabase/04_avatar.sql).
+   RLS lets a user update only their own row and never their
+   role/approved/investor_id, so this cannot self-promote. */
+export async function fetchAvatarUrl(userId: string): Promise<string> {
+  const sb = await supabase()
+  if (!sb) return ''
+  const { data, error } = await sb.from('profiles').select('avatar_url').eq('id', userId).single()
+  if (error || !data) return ''
+  return (data as { avatar_url?: string | null }).avatar_url || ''
+}
+
+export async function saveAvatarUrl(userId: string, url: string | null): Promise<void> {
+  const sb = await supabase()
+  if (!sb) return
+  const { error } = await sb.from('profiles').update({ avatar_url: url }).eq('id', userId)
+  if (error) throw error
+}

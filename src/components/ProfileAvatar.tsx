@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Icon from './Icon'
 
 /* ---------------- Profile avatar (header: picture only, no name) ----------------
@@ -9,7 +9,8 @@ export default function ProfileAvatar({ photo, size = 40, dark = false }: {
   photo?: string; size?: number; dark?: boolean
 }) {
   const [broken, setBroken] = useState(false)
-  const showPhoto = !!photo && /^https:\/\//i.test(photo) && !broken
+  useEffect(() => { setBroken(false) }, [photo])
+  const showPhoto = !!photo && (/^https:\/\//i.test(photo) || /^data:image\/(jpeg|png|webp);base64,/.test(photo)) && !broken
   return (
     <span className="relative inline-grid shrink-0 place-items-center" style={{ width: size, height: size }}>
       {showPhoto ? (
