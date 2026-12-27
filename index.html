@@ -2,17 +2,38 @@
 <html lang="bn">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23065f46'/%3E%3Cpath d='M32 50V30M32 30C32 20 24 14 14 14c0 10 6 16 18 16zm0 0c0-10 8-16 18-16 0 10-6 16-18 16z' stroke='%23fbbf24' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a1428'/%3E%3Cpath d='M32 50V30M32 30C32 20 24 14 14 14c0 10 6 16 18 16zm0 0c0-10 8-16 18-16 0 10-6 16-18 16z' stroke='%23c9a24b' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="description" content="বিশ্বাস এগ্রো — খামার ব্যবস্থাপনা ও বিনিয়োগকারী প্ল্যাটফর্ম। গরু, মুরগি, আয়-ব্যয়, বিনিয়োগ ও লাভ বণ্টন এক জায়গায়। Biswas Agro farm management and investor platform." />
-    <meta name="theme-color" content="#064e3b" />
+    <meta name="description" content="বিশ্বাস এগ্রো — খামার ব্যবস্থাপনা ও বিনিয়োগকারী প্ল্যাটফর্ম। গরু, মুরগি, আয়-ব্যয়, বিনিয়োগ ও লাভ বণ্টন এক জায়গায়; বিনিয়োগকারীরা সব দেখতে পারেন, পরিবর্তন শুধু মালিক/অ্যাডমিনের। Biswas Agro farm management and investor platform — investors view everything, only the owner/admin can change data." />
+    <meta name="theme-color" content="#0a1428" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,900&family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Hind+Siliguri:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
     <title>বিশ্বাস এগ্রো — খামার ব্যবস্থাপনা ও বিনিয়োগকারী প্ল্যাটফর্ম</title>
+    <style>
+      /* Instant app-shell skeleton: paints before the JS bundle arrives,
+         React replaces it on mount. Navy + champagne gold, no layout shift. */
+      html{background:#0a1428}
+      body{margin:0;font-family:system-ui,sans-serif}
+      #shell{min-height:100dvh;background:radial-gradient(700px 380px at 85% -10%,rgba(201,162,75,.28),transparent 60%),linear-gradient(150deg,#102845,#0a1428 60%,#060d1a);padding:28px;box-sizing:border-box}
+      #shell .row{display:flex;align-items:center;gap:14px}
+      #shell .logo{width:52px;height:52px;border-radius:16px;background:linear-gradient(140deg,#e8cf8f,#c9a24b);flex-shrink:0}
+      #shell .bar{border-radius:10px;background:linear-gradient(100deg,rgba(255,255,255,.10) 40%,rgba(232,207,143,.28) 50%,rgba(255,255,255,.10) 60%);background-size:200% 100%;animation:sh 1.3s linear infinite}
+      #shell .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:34px}
+      #shell .card{height:118px;border-radius:22px}
+      @keyframes sh{from{background-position:200% 0}to{background-position:-200% 0}}
+      @media(prefers-reduced-motion:reduce){#shell .bar{animation:none}}
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="shell" aria-hidden="true">
+        <div class="row"><div class="logo"></div><div><div class="bar" style="width:190px;height:22px"></div><div class="bar" style="width:260px;height:14px;margin-top:9px"></div></div></div>
+        <div class="bar" style="width:min(520px,80%);height:40px;margin-top:44px"></div>
+        <div class="grid"><div class="bar card"></div><div class="bar card"></div><div class="bar card"></div><div class="bar card"></div></div>
+        <div class="bar" style="height:240px;border-radius:24px;margin-top:16px"></div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

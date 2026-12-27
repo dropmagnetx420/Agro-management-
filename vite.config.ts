@@ -9,9 +9,20 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   build: {
     chunkSizeWarningLimit: 900,
+    // Inline tiny assets only; keep JS/CSS as cacheable files.
+    assetsInlineLimit: 2048,
     rollupOptions: {
       output: {
-        manualChunks: { three: ['three'], supabase: ['@supabase/supabase-js'] },
+        // Stable vendor chunks (long-term cacheable) + lazy heavy libs.
+        // three/supabase are only reached via dynamic import, so they are
+        // never preloaded with the initial shell.
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined
+          if (id.includes('/three/')) return 'three'
+          if (id.includes('@supabase')) return 'supabase'
+          if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/scheduler/')) return 'react-vendor'
+          return undefined
+        },
       },
     },
   },

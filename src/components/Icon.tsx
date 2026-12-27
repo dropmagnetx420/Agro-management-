@@ -49,6 +49,8 @@ const PATHS: Record<string, string> = {
   sprout: 'M7 20h10M12 20v-9M12 11a5 5 0 0 0-5-5H4v3a5 5 0 0 0 5 5h3zM12 8a5 5 0 0 1 5-5h3v3a5 5 0 0 1-5 5h-3z',
   filter: 'M22 3H2l8 9.5V19l4 2v-8.5z',
   more: 'M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm0 7a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm0-14a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',
+  eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  lock: 'M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4',
 }
 
 export default function Icon({ name, size = 20, className = '' }: { name: string; size?: number; className?: string }) {
