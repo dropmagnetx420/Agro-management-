@@ -5,15 +5,17 @@ import { downloadJSON, todayISO } from '../lib/format'
 import { pullAll, pushAll, supabaseConfigured } from '../lib/supabase'
 import type { AppState, Lang } from '../lib/types'
 import Icon from './Icon'
+import { PageHeader, useToast } from './ui'
 
 export default function Settings() {
   const { state, lang, updateSettings, replaceAll, resetDemo } = useStore()
   const s = state.settings
   const fileRef = useRef<HTMLInputElement>(null)
   const [msg, setMsg] = useState('')
+  const toast = useToast()
   const [busy, setBusy] = useState(false)
 
-  const flash = (m: string) => { setMsg(m); window.setTimeout(() => setMsg(''), 4500) }
+  const flash = (m: string) => { setMsg(m); toast(m); window.setTimeout(() => setMsg(''), 4500) }
 
   const importFile = async (file: File) => {
     try {
@@ -53,22 +55,15 @@ export default function Settings() {
   )
 
   return (
-    <div className="space-y-5">
-      <header className="rise">
-        <h1 className="flex items-center gap-2.5 text-2xl font-extrabold tracking-tight text-forest-900 sm:text-3xl">
-          <span className="grid h-11 w-11 place-items-center rounded-2xl bg-forest-800 text-harvest-400">
-            <Icon name="settings" size={22} />
-          </span>
-          {t(lang, 'settings')}
-        </h1>
-      </header>
+    <div className="space-y-5 sm:space-y-6">
+      <PageHeader icon="settings" title={t(lang, 'settings')} sub={`${s.farmName} · ${s.address}`} />
 
       {msg && (
-        <p className="rise rounded-2xl bg-forest-800 px-4 py-3 text-sm font-bold text-white" role="status">{msg}</p>
+        <p className="rise grad-border flex items-center gap-2.5 rounded-2xl bg-gradient-to-r from-forest-800 to-forest-950 px-4 py-3.5 text-sm font-bold text-white shadow-lg" role="status">{msg}</p>
       )}
 
-      <section className="card rise p-5 sm:p-6">
-        <h2 className="mb-4 text-base font-extrabold text-forest-900 sm:text-lg">{t(lang, 'farmName')}</h2>
+      <section className="card rise p-5 sm:p-7">
+        <h2 className="font-display mb-5 text-lg font-black tracking-tight text-forest-950 sm:text-xl">{t(lang, 'farmName')}</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           {field(t(lang, 'farmName'), 'farmName')}
           {field(t(lang, 'owner'), 'owner')}
@@ -83,18 +78,21 @@ export default function Settings() {
             </select>
           </div>
           <div className="flex items-end pb-1">
-            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold text-stone-700">
-              <input type="checkbox" className="h-5 w-5 accent-emerald-700" checked={s.bnNumerals}
-                onChange={(e) => updateSettings({ bnNumerals: e.target.checked })} />
+            <button type="button" role="switch" aria-checked={s.bnNumerals}
+              onClick={() => updateSettings({ bnNumerals: !s.bnNumerals })}
+              className="flex min-h-11 items-center gap-3 text-sm font-bold text-stone-700">
+              <span className={`relative h-7 w-12 shrink-0 rounded-full transition-colors duration-300 ${s.bnNumerals ? 'bg-gradient-to-r from-forest-600 to-forest-800' : 'bg-stone-300'}`}>
+                <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all duration-300 ${s.bnNumerals ? 'left-6' : 'left-1'}`} />
+              </span>
               {t(lang, 'bnNumerals')}
-            </label>
+            </button>
           </div>
         </div>
       </section>
 
-      <section className="card rise rise-1 p-5 sm:p-6">
-        <h2 className="mb-2 flex items-center gap-2 text-base font-extrabold text-forest-900 sm:text-lg">
-          <Icon name="database" size={19} className="text-forest-700" /> {t(lang, 'supabaseStatus')}
+      <section className="card rise rise-1 p-5 sm:p-7">
+        <h2 className="font-display mb-2 flex items-center gap-2.5 text-lg font-black tracking-tight text-forest-950 sm:text-xl">
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-forest-500 to-forest-900 text-harvest-400 shadow-md"><Icon name="database" size={17} /></span> {t(lang, 'supabaseStatus')}
         </h2>
         <p className="mb-4 max-w-2xl text-sm leading-relaxed text-stone-500">
           {supabaseConfigured ? t(lang, 'configured') : t(lang, 'notConfigured')}
@@ -114,8 +112,8 @@ export default function Settings() {
         )}
       </section>
 
-      <section className="card rise rise-2 p-5 sm:p-6">
-        <h2 className="mb-4 text-base font-extrabold text-forest-900 sm:text-lg">{t(lang, 'backup')}</h2>
+      <section className="card rise rise-2 p-5 sm:p-7">
+        <h2 className="font-display mb-5 text-lg font-black tracking-tight text-forest-950 sm:text-xl">{t(lang, 'backup')}</h2>
         <div className="flex flex-wrap gap-2">
           <button className="btn btn-ghost" onClick={() => downloadJSON(`biswas-agro-backup-${todayISO()}.json`, state)}>
             <Icon name="download" size={16} /> {t(lang, 'exportJson')}
