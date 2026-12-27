@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useStore } from '../lib/store'
 import { t } from '../lib/i18n'
 import {
@@ -10,7 +10,7 @@ import Icon from './Icon'
 import { BackButton } from './ui'
 import { LangSwitch } from './LangSwitch'
 import { farmDisplayName } from '../lib/format'
-const ProfileMenu = lazy(() => import('./ProfileMenu'))
+import ProfileButton from './ProfileButton'
 
 /* Login / signup + the owner-only /fijir gate.
    Role is NEVER self-selected: admin = allowlisted Gmail (deploy-time
@@ -207,7 +207,7 @@ function AuthShell({ title, sub, children }: { title: string; sub: string; child
         </a>
         <div className="ml-auto flex items-center gap-2">
           <LangSwitch dark />
-          <Suspense fallback={<span className="h-11 w-11 shrink-0 rounded-full bg-white/10 ring-1 ring-white/20" aria-hidden="true" />}><ProfileMenu dark /></Suspense>
+          <ProfileButton dark />
         </div>
         </div>
         <div className="h-[3px] bg-gradient-to-r from-honey-400 via-brand-600 to-transparent" aria-hidden="true" />

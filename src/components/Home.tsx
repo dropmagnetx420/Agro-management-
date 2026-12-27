@@ -6,7 +6,7 @@ import { farmDisplayName, num, todayISO } from '../lib/format'
 import { fetchPublicStats, supabaseConfigured } from '../lib/supabase'
 import type { PublicStats } from '../lib/types'
 import Icon from './Icon'
-const ProfileMenu = lazy(() => import('./ProfileMenu'))
+import ProfileButton from './ProfileButton'
 const SearchPalette = lazy(() => import('./SearchPalette'))
 import { SearchTrigger } from './SearchTrigger'
 import Footer from './Footer'
@@ -97,7 +97,7 @@ export default function Home() {
             <a href="#/login" className="btn btn-primary !min-h-11 !px-3.5 sm:!px-5">
               <Icon name="user" size={16} /> {t(lang, 'login')}
             </a>
-            <Suspense fallback={<span className="h-11 w-11 shrink-0 rounded-full bg-white/70 ring-1 ring-brand-900/10" aria-hidden="true" />}><ProfileMenu /></Suspense>
+            <ProfileButton />
           </div>
         </div>
       </header>
@@ -105,7 +105,7 @@ export default function Home() {
       {/* Hero with 3D farm */}
       <section className="dark-panel relative overflow-hidden">
         <div className="pattern-dots pointer-events-none absolute inset-0 opacity-20" />
-        <div className="relative mx-auto grid max-w-[90rem] items-center gap-6 px-4 pb-8 pt-7 sm:px-6 lg:min-h-[40rem] lg:grid-cols-[0.78fr_1.22fr] lg:gap-10 lg:px-8 lg:py-10">
+        <div className="relative mx-auto grid max-w-[90rem] items-center gap-6 px-4 pb-8 pt-7 sm:px-6 lg:min-h-[30rem] lg:grid-cols-[0.92fr_1.08fr] lg:gap-10 lg:px-8 lg:py-10">
           <div className="rise text-white">
             <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-extrabold text-honey-300 ring-1 ring-white/20">
               <span className="live-dot h-2 w-2 rounded-full bg-honey-400" /> {t(lang, 'liveStats')}
@@ -152,7 +152,7 @@ export default function Home() {
           </div>
           <div className="rise rise-1 relative">
             <div className="grad-border relative overflow-hidden rounded-[2rem] shadow-2xl shadow-black/50 ring-1 ring-white/15">
-              <Farm3DDeferred className="h-[27rem] w-full min-[400px]:h-[29rem] sm:h-[34rem] lg:h-[40rem]" />
+              <Farm3DDeferred className="h-[20rem] w-full min-[400px]:h-[22.5rem] sm:h-[26rem] lg:h-[28rem]" />
               <div className="pointer-events-none absolute left-3 top-3 max-w-[calc(100%-1.5rem)] rounded-2xl bg-brand-950/55 px-3.5 py-2.5 shadow-lg ring-1 ring-white/20 backdrop-blur-md sm:left-5 sm:top-5 sm:px-4">
                 <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-extrabold text-white sm:text-sm">
                   <span>{t(lang, 'farmToday')}</span>

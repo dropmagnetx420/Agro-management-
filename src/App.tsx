@@ -5,7 +5,7 @@ import { ENTITY_META } from './lib/entityMeta'
 import { slowConnection } from './lib/config'
 import Icon from './components/Icon'
 import { ToastProvider, useToast } from './components/toast'
-const ProfileMenu = lazy(() => import('./components/ProfileMenu'))
+import ProfileButton from './components/ProfileButton'
 const SearchPalette = lazy(() => import('./components/SearchPalette'))
 import { SearchTrigger } from './components/SearchTrigger'
 import { LangSwitch } from './components/LangSwitch'
@@ -24,6 +24,7 @@ const pageLoaders = {
   investor: () => import('./components/InvestorPanel'),
   reports: () => import('./components/Reports'),
   settings: () => import('./components/Settings'),
+  profile: () => import('./components/ProfilePage'),
 }
 const Home = lazy(pageLoaders.home)
 const Login = lazy(pageLoaders.login)
@@ -33,6 +34,7 @@ const EntityPage = lazy(pageLoaders.entity)
 const InvestorPanel = lazy(pageLoaders.investor)
 const Reports = lazy(pageLoaders.reports)
 const Settings = lazy(pageLoaders.settings)
+const ProfilePage = lazy(pageLoaders.profile)
 
 const prefetched = new Set<string>()
 function prefetchPage(page: string) {
@@ -80,13 +82,14 @@ function LogoMark({ size = 46 }: { size?: number }) {
    #/admin and unknown routes go home — they never expose the panel.
    Route obscurity is not security: Supabase Auth + RLS + the admin
    email allowlist are the real boundary (see README). */
-type Route = 'home' | 'login' | 'fijir' | 'app'
+type Route = 'home' | 'login' | 'fijir' | 'app' | 'profile'
 /* Panel pages live in the hash (#/app/cattle) so the phone/browser
    Back button walks back through pages instead of leaving the app. */
 function parseRoute(): { route: Route | 'unknown'; page: string } {
   const h = window.location.hash.replace(/^#/, '').split('?')[0].replace(/\/$/, '')
   if (h === '' || h === '/') return { route: 'home', page: 'dashboard' }
   if (h === '/login') return { route: 'login', page: 'dashboard' }
+  if (h === '/profile') return { route: 'profile', page: 'dashboard' }
   if (h === '/fijir') return { route: 'fijir', page: 'dashboard' }
   if (h === '/app') return { route: 'app', page: 'dashboard' }
   if (h.startsWith('/app/')) return { route: 'app', page: h.slice(5) || 'dashboard' }
@@ -178,6 +181,7 @@ function Shell() {
 
 
   if (route === 'home') return <Suspense fallback={<div className="min-h-dvh" />}><Home /></Suspense>
+  if (route === 'profile') return <Suspense fallback={<div className="min-h-dvh" />}><ProfilePage /></Suspense>
   if (route === 'login') return <Suspense fallback={<div className="dark-panel min-h-dvh" />}><Login /></Suspense>
   if (route === 'fijir' && role !== 'admin') {
     return <Suspense fallback={<div className="dark-panel min-h-dvh" />}><AdminGate /></Suspense>
@@ -347,7 +351,7 @@ function Shell() {
           </span>
 
           <LangSwitch />
-          <Suspense fallback={<span className="h-11 w-11 shrink-0 rounded-full bg-white/70 ring-1 ring-brand-900/10" aria-hidden="true" />}><ProfileMenu /></Suspense>
+          <ProfileButton />
         </div>
       </header>
 

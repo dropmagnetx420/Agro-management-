@@ -269,4 +269,7 @@ export const en: Record<TKey, string> = {
   operationsOverview: 'Operations',
   backLabel: 'Back',
   updatedAt: 'Last updated',
+  callNow: 'Call now',
+  farmAtGlance: 'Farm at a glance',
+  contactInfo: 'Contact information',
 }

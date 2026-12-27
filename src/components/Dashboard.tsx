@@ -283,10 +283,10 @@ export default function Dashboard({ go }: { go: (page: string) => void }) {
     <div className="space-y-5 sm:space-y-6">
       {/* hero */}
       <section className="dark-panel grad-border rise relative overflow-hidden rounded-[2rem] shadow-2xl shadow-brand-950/35">
-        <Farm3DDeferred className="h-[27rem] w-full min-[400px]:h-[29rem] sm:h-[34rem] lg:h-[38rem]" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#141110]/95 via-transparent to-transparent [background-size:100%_58%] [background-repeat:no-repeat] [background-position:bottom]" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 p-4 text-white sm:p-7">
-          <div className="flex flex-wrap items-end justify-between gap-4">
+        <Farm3DDeferred className="h-[20rem] w-full min-[400px]:h-[22.5rem] sm:h-[25rem] lg:h-[26rem]" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#141110]/85 via-transparent to-transparent [background-size:100%_52%] [background-repeat:no-repeat] [background-position:top]" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 p-4 text-white sm:p-7">
+          <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
               <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-honey-300 ring-1 ring-white/20 backdrop-blur">
                 <span className="live-dot h-2 w-2 rounded-full bg-honey-400" />

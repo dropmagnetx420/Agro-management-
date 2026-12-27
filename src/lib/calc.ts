@@ -112,7 +112,7 @@ export function publicStats(data: DataMap, today: string, settings?: Settings): 
       ? {
           farmName: settings.farmName, owner: settings.owner, phone: settings.phone,
           email: settings.email, address: settings.address, about: settings.about,
-          established: settings.established, website: settings.website,
+          established: settings.established, website: settings.website, photo: settings.photo,
         }
       : undefined,
   }

@@ -271,6 +271,9 @@ const bn = {
   operationsOverview: 'পরিচালনা',
   backLabel: 'ফিরে যান',
   updatedAt: 'সর্বশেষ আপডেট',
+  callNow: 'কল করুন',
+  farmAtGlance: 'খামার এক নজরে',
+  contactInfo: 'যোগাযোগের তথ্য',
 } as const
 
 export type TKey = keyof typeof bn
