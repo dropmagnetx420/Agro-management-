@@ -60,13 +60,13 @@ export default function EntityPage({ def }: { def: ModuleDef }) {
         ) : undefined} />
 
       <div className="card p-3 sm:p-4 mb-4 flex flex-wrap gap-2 items-center">
-        <label className="relative flex-1 min-w-44">
+        <label className="relative flex-1 min-w-0 basis-[calc(100%-7.5rem)] sm:basis-auto">
           <span className="sr-only">{t(lang, 'search')}</span>
           <Icon name="search" size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
           <input className="input !pl-10" placeholder={t(lang, 'searchHint')} value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
         {statusField?.options && (
-          <select className="input !w-auto" aria-label={fieldLabel(statusField.key)} value={filter} onChange={(e) => setFilter(e.target.value)}>
+          <select className="input !w-28 sm:!w-auto shrink-0" aria-label={fieldLabel(statusField.key)} value={filter} onChange={(e) => setFilter(e.target.value)}>
             <option value="all">{t(lang, 'filterAll')}</option>
             {statusField.options.map((o) => <option key={o} value={o}>{o.split('/')[lang === 'bn' ? 0 : 1]?.trim()}</option>)}
           </select>
@@ -86,22 +86,22 @@ export default function EntityPage({ def }: { def: ModuleDef }) {
             {/* Mobile cards */}
             <ul className="sm:hidden divide-y divide-[#F3EBDD]">
               {visible.map((r) => (
-                <li key={r.id} className="p-4">
+                <li key={r.id} className="p-3.5">
                   <div className="flex items-start gap-3">
-                    {canEdit && <input type="checkbox" className="mt-1.5 w-5 h-5 accent-orange-700" checked={selected.includes(r.id)}
-                      onChange={() => toggle(r.id)} aria-label={t(lang, 'selected')} />}
+                    {canEdit && <label className="shrink-0 -m-2 p-2 cursor-pointer" aria-label={t(lang, 'selected')}><input type="checkbox" className="w-5 h-5 accent-orange-700 block" checked={selected.includes(r.id)}
+                      onChange={() => toggle(r.id)} /></label>}
                     <div className="flex-1 min-w-0">
-                      <p className="font-bold text-stone-900 truncate">{cell(r, def.titleKey)}</p>
+                      <p className="font-bold text-stone-900 leading-snug break-words">{cell(r, def.titleKey)}</p>
                       <dl className="mt-1.5 space-y-0.5">
                         {def.columns.filter((c) => c !== def.titleKey).slice(0, 4).map((c) => (
                           <div key={c} className="flex justify-between gap-3 text-[13px]">
-                            <dt className="text-stone-400">{fieldLabel(c)}</dt><dd className="font-semibold text-stone-700 text-right">{cell(r, c)}</dd>
+                            <dt className="text-stone-400">{fieldLabel(c)}</dt><dd className="font-semibold text-stone-700 text-right tabular-nums break-words">{cell(r, c)}</dd>
                           </div>
                         ))}
                       </dl>
                     </div>
                     {canEdit && (
-                      <div className="flex flex-col">
+                      <div className="flex flex-col -mr-1.5 -mt-1.5 shrink-0">
                         <button className="icon-btn" aria-label={t(lang, 'edit')} onClick={() => setEditing(r)}><Icon name="edit" size={18} /></button>
                         <button className="icon-btn !text-red-600" aria-label={t(lang, 'del')} onClick={() => setConfirmIds([r.id])}><Icon name="trash" size={18} /></button>
                       </div>

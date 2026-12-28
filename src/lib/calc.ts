@@ -55,7 +55,7 @@ export function alerts(data: DataMap): Alert[] {
   }
   for (const r of data.health || [])
     if (r.nextDue && String(r.nextDue) <= soon)
-      out.push({ kind: 'vaccine', bn: `${r.animal}: ${r.treatment} (${r.nextDue})`, en: `${r.animal}: ${r.treatment} (${r.nextDue})`, route: '#/m/health' })
+      out.push({ kind: 'vaccine', bn: `${r.animal || ''}${r.treatment ? ': ' + r.treatment : ''} (${r.nextDue})`, en: `${r.animal || ''}${r.treatment ? ': ' + r.treatment : ''} (${r.nextDue})`, route: '#/m/health' })
   for (const r of data.loans || [])
     if (!String(r.status || '').includes('পরিশোধিত') && r.dueDate && String(r.dueDate) <= soon)
       out.push({ kind: 'loan', bn: `${r.person}: ৳${num(r.amount) - num(r.paid)} বাকি (${r.dueDate})`, en: `${r.person}: ৳${num(r.amount) - num(r.paid)} due (${r.dueDate})`, route: '#/m/loans' })

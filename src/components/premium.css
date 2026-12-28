@@ -56,3 +56,9 @@
   section{break-inside:avoid;page-break-inside:avoid}
   a{text-decoration:none;color:inherit}
 }
+
+@media(max-width:640px){
+  .prem-inv-row{gap:.6rem;padding:.75rem .45rem}
+  .prem-row{gap:.6rem;padding:.6rem .45rem}
+  .prem-date-input{padding:.4rem .45rem;font-size:14px}
+}

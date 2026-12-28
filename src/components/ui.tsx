@@ -7,7 +7,7 @@ import { CountUp } from './CountUp'
 export function PageHead({ title, sub, action, back = true }: { title: string; sub?: string; action?: ReactNode; back?: boolean }) {
   const { lang } = useStore()
   return (
-    <div className="flex items-center gap-3 mb-5 rise">
+    <div className="flex items-center gap-2.5 sm:gap-3 mb-4 sm:mb-5 rise">
       {back && (
         <button className="icon-btn bg-white border border-[#EDE4D8] shrink-0" aria-label={t(lang, 'back')}
           onClick={() => (history.length > 1 ? history.back() : (location.hash = '#/'))}>
@@ -15,8 +15,8 @@ export function PageHead({ title, sub, action, back = true }: { title: string; s
         </button>
       )}
       <div className="flex-1 min-w-0">
-        <h1 className="text-xl sm:text-2xl font-bold text-stone-900 truncate">{title}</h1>
-        {sub && <p className="text-sm text-stone-500 truncate">{sub}</p>}
+        <h1 className="text-[19px] sm:text-2xl font-bold text-stone-900 leading-tight break-words">{title}</h1>
+        {sub && <p className="text-[13px] sm:text-sm text-stone-500 leading-snug tabular-nums">{sub}</p>}
       </div>
       {action}
     </div>
@@ -55,7 +55,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
           <h2 className="font-bold text-lg text-stone-900">{title}</h2>
           <button className="icon-btn" aria-label={t(lang, 'close')} onClick={onClose}><Icon name="x" /></button>
         </div>
-        <div className="p-5" style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>{children}</div>
+        <div className="p-4 sm:p-5" style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>{children}</div>
       </div>
     </div>
   )

@@ -149,7 +149,7 @@ export default function Investor() {
       {/* ---------- Premium hero ---------- */}
       <section className="dash-hero rise">
         <div className="relative z-10 flex flex-wrap items-start gap-4">
-          <div className="flex-1 min-w-56">
+          <div className="flex-1 min-w-0 basis-full sm:basis-auto">
             <p className="text-orange-200/90 text-sm font-semibold">
               {greeting}{session?.name ? `, ${session.name.split(' ')[0]}` : ''}
             </p>
@@ -159,7 +159,7 @@ export default function Investor() {
             <p className="text-stone-300 text-sm mt-1">{farmName} · {t(lang, 'investorWelcome')} · {dateLine}</p>
           </div>
           {session && (
-            <div className="flex items-center gap-3 shrink-0">
+            <div className="hidden sm:flex items-center gap-3 shrink-0">
               <span className="prem-avatar" style={{ width: 52, height: 52, fontSize: 20 }} aria-hidden="true">
                 {photo ? <img src={photo} alt="" /> : initials(session.name)}
               </span>
@@ -181,12 +181,12 @@ export default function Investor() {
               </button>
             ))}
           </div>
-          <div className="text-right">
-            <p className="text-[11px] font-bold tracking-wide text-orange-200/80 uppercase">{t(lang, 'portfolioValue')}</p>
-            <p className="text-2xl sm:text-[32px] font-bold text-white tabular-nums leading-tight">
+          <div className="hero-stat">
+            <p className="hs-label text-[11px] font-bold tracking-wide text-orange-200/80 uppercase">{t(lang, 'portfolioValue')}</p>
+            <p className="hs-value text-2xl sm:text-[32px] font-bold text-white tabular-nums leading-tight">
               <CountUp value={portfolio} format={money} />
             </p>
-            <p className="text-xs text-stone-300 font-medium">{t(lang, 'portfolioSub')}</p>
+            <p className="hidden sm:block text-xs text-stone-300 font-medium">{t(lang, 'portfolioSub')}</p>
           </div>
         </div>
       </section>

@@ -25,10 +25,10 @@ function useHashRoute() {
 function LangSwitch() {
   const { lang, setLang } = useStore()
   return (
-    <div className="relative flex rounded-full bg-stone-900 p-1 shrink-0" role="group" aria-label="Language / ভাষা">
+    <div className="lang-pill" role="group" aria-label="Language / ভাষা">
       {(['bn', 'en'] as const).map((l) => (
         <button key={l} aria-pressed={lang === l} onClick={() => setLang(l)}
-          className={`relative px-2.5 py-1 rounded-full text-[12.5px] font-bold transition-all ${lang === l ? 'bg-orange-600 text-white shadow' : 'text-stone-400 hover:text-white'}`}>
+          className={lang === l ? 'is-on' : ''}>
           {l === 'bn' ? 'বাং' : 'EN'}
         </button>
       ))}
@@ -90,6 +90,12 @@ export default function App() {
   const { lang, session, photo, settings, toast, data } = useStore()
   const route = useHashRoute()
   const [searchOpen, setSearchOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 8)
+    on(); window.addEventListener('scroll', on, { passive: true })
+    return () => window.removeEventListener('scroll', on)
+  }, [])
   const farmName = settings.farmName || t(lang, 'farmName')
 
   useEffect(() => {
@@ -129,15 +135,13 @@ export default function App() {
 
   return (
     <div className="min-h-dvh flex flex-col">
-      <header className="sticky top-0 z-40 glass shadow-[0_1px_0_#EDE4D8]">
-        <div className="max-w-7xl mx-auto px-2.5 sm:px-5 h-16 flex items-center gap-1.5 sm:gap-3">
-          <a href="#/" className="flex items-center gap-2.5 min-w-0 mr-auto" aria-label={farmName}>
-            <span className="w-10 h-10 rounded-2xl bg-gradient-to-br from-orange-500 to-orange-800 text-white grid place-items-center shadow-lg shadow-orange-600/25 shrink-0">
-              <Icon name="leaf" size={21} />
-            </span>
+      <header className={`app-header ${scrolled ? 'is-scrolled' : ''}`}>
+        <div className="header-inner">
+          <a href="#/" className="brand-link" aria-label={farmName}>
+            <span className="brand-mark"><Icon name="leaf" size={20} /></span>
             <span className="min-w-0">
-              <span className="block font-bold text-stone-900 leading-tight truncate">{farmName}</span>
-              <span className="hidden sm:flex items-center gap-1 text-[11px] font-semibold text-stone-400">
+              <span className="brand-name block">{farmName}</span>
+              <span className="brand-sub">
                 <i className={`w-1.5 h-1.5 rounded-full inline-block ${supabaseConfigured ? 'bg-emerald-500' : 'bg-amber-500'}`} />
                 {supabaseConfigured ? t(lang, 'liveDb') : t(lang, 'savedDevice')}
               </span>
@@ -146,29 +150,29 @@ export default function App() {
           <nav className="hidden lg:flex items-center gap-1" aria-label={t(lang, 'panel')}>
             {navMain.map((n) => (
               <a key={n.route} href={`#${n.route}`}
-                className={`px-3.5 py-2 rounded-full text-sm font-semibold transition-colors ${isActive(n.route) ? 'bg-orange-700 text-white shadow' : 'text-stone-600 hover:bg-orange-50 hover:text-orange-800'}`}>
+                className={`px-3.5 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${isActive(n.route) ? 'bg-orange-700 text-white shadow' : 'text-stone-600 hover:bg-orange-50 hover:text-orange-800'}`}>
                 {n.label}
               </a>
             ))}
           </nav>
-          <button className="icon-btn shrink-0" aria-label={t(lang, 'search')} onClick={() => setSearchOpen(true)}>
-            <Icon name="search" size={21} />
+          <button className="header-icon" aria-label={t(lang, 'search')} onClick={() => setSearchOpen(true)}>
+            <Icon name="search" size={19} />
           </button>
           <LangSwitch />
           {session ? (
             <>
-              <a href="#/dashboard" className="btn btn-brand !min-h-10 !py-1.5 hidden sm:inline-flex">{t(lang, 'panel')}</a>
-              <a href="#/profile" aria-label={t(lang, 'profile')} className="shrink-0 rounded-full hover:ring-4 ring-orange-100 transition-shadow">
+              <a href="#/dashboard" className="btn btn-brand header-login hidden md:inline-flex">{t(lang, 'panel')}</a>
+              <a href="#/profile" aria-label={t(lang, 'profile')} className="shrink-0 rounded-full ring-2 ring-transparent hover:ring-orange-200 transition-shadow">
                 <Avatar photo={photo} name={session.name} size={40} />
               </a>
             </>
           ) : (
-            <a href="#/login" className="btn btn-brand !min-h-11 !py-1.5 !px-3.5 sm:!px-5 shrink-0">{t(lang, 'login')}</a>
+            <a href="#/login" className="btn btn-brand header-login">{t(lang, 'login')}</a>
           )}
         </div>
       </header>
 
-      <div className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-5 py-4 sm:py-6 flex gap-5 items-start">
+      <div className="flex-1 w-full max-w-7xl mx-auto px-3.5 sm:px-5 py-4 sm:py-6 flex gap-5 items-start">
         <aside className="hidden lg:block w-60 shrink-0 sticky top-24 card p-3 max-h-[calc(100dvh-8rem)] overflow-y-auto no-print">
           <nav aria-label={t(lang, 'modules')}>
             {navMain.map((n) => (
@@ -194,14 +198,14 @@ export default function App() {
             ))}
           </nav>
         </aside>
-        <main className="flex-1 min-w-0 pb-24 lg:pb-6">
+        <main className="flex-1 min-w-0 pb-8 lg:pb-6">
           <Suspense fallback={<div aria-busy="true" aria-label={t(lang, 'loading')}><div className="skeleton h-9 w-56 mb-4" /><div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[0,1,2,3].map((i) => <div key={i} className="skeleton h-28" />)}</div><div className="skeleton h-64 mt-3" /></div>}>
             {page}
           </Suspense>
         </main>
       </div>
 
-      <footer className="bg-stone-950 text-stone-300 no-print">
+      <footer className="bg-stone-950 text-stone-300 no-print footer-pad">
         <div className="max-w-7xl mx-auto px-5 py-8 grid sm:grid-cols-3 gap-6">
           <div>
             <p className="flex items-center gap-2.5 font-bold text-white text-lg">
@@ -211,9 +215,9 @@ export default function App() {
             <p className="text-sm text-stone-400 mt-2.5 leading-relaxed">{t(lang, 'footerNote')}</p>
           </div>
           <nav aria-label={t(lang, 'quickAccess')} className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm font-medium content-start">
-            {navMain.map((n) => <a key={n.route} href={`#${n.route}`} className="hover:text-orange-300 transition-colors py-0.5">{n.label}</a>)}
-            <a href="#/m/income" className="hover:text-orange-300 transition-colors py-0.5">{t(lang, 'income')}</a>
-            <a href="#/m/expenses" className="hover:text-orange-300 transition-colors py-0.5">{t(lang, 'expense')}</a>
+            {navMain.map((n) => <a key={n.route} href={`#${n.route}`} className="hover:text-orange-300 transition-colors py-1.5 flex items-center min-h-9">{n.label}</a>)}
+            <a href="#/m/income" className="hover:text-orange-300 transition-colors py-1.5 flex items-center min-h-9">{t(lang, 'income')}</a>
+            <a href="#/m/expenses" className="hover:text-orange-300 transition-colors py-1.5 flex items-center min-h-9">{t(lang, 'expense')}</a>
           </nav>
           <div className="text-sm">
             <p className="font-bold text-white">{t(lang, 'contact')}</p>
@@ -230,9 +234,8 @@ export default function App() {
       </footer>
 
       {/* Mobile bottom nav */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 glass border-t border-[#EDE4D8] no-print"
-        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }} aria-label={t(lang, 'panel')}>
-        <div className="grid grid-cols-5">
+      <nav className="bottom-nav lg:hidden no-print" aria-label={t(lang, 'panel')}>
+        <div className="grid grid-cols-5 max-w-xl mx-auto">
           {[
             { route: '/', label: t(lang, 'home'), icon: 'home' },
             { route: '/dashboard', label: t(lang, 'dashboard'), icon: 'grid' },
@@ -240,9 +243,9 @@ export default function App() {
             { route: '/reports', label: t(lang, 'reports'), icon: 'report' },
             { route: session ? '/profile' : '/login', label: t(lang, 'profile'), icon: 'worker' },
           ].map((n) => (
-            <a key={n.route + n.label} href={`#${n.route}`}
-              className={`flex flex-col items-center gap-0.5 py-2 px-0.5 text-[11px] font-bold truncate transition-colors ${isActive(n.route) ? 'text-orange-700' : 'text-stone-500'}`}>
-              <span className={`px-3.5 py-1 rounded-full ${isActive(n.route) ? 'bg-orange-100' : ''}`}><Icon name={n.icon} size={20} /></span>
+            <a key={n.route + n.label} href={`#${n.route}`} className={isActive(n.route) ? 'is-on' : ''}
+              aria-current={isActive(n.route) ? 'page' : undefined}>
+              <span className="bn-ico"><Icon name={n.icon} size={20} /></span>
               {n.label}
             </a>
           ))}

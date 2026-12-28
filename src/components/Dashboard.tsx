@@ -145,7 +145,7 @@ export default function Dashboard() {
       {/* ---------- Command header ---------- */}
       <section className="dash-hero rise">
         <div className="relative z-10 flex flex-wrap items-start gap-4">
-          <div className="flex-1 min-w-56">
+          <div className="flex-1 min-w-0 basis-full sm:basis-auto">
             <p className="text-orange-200/90 text-sm font-semibold">{greeting}{session?.name ? `, ${session.name.split(' ')[0]}` : ''}</p>
             <h1 className="display-font text-2xl sm:text-[34px] leading-tight font-bold text-white mt-1">{farmName}</h1>
             <p className="text-stone-300 text-sm mt-1">{t(lang, 'commandSub')} · {dateLine}</p>
@@ -164,9 +164,9 @@ export default function Dashboard() {
               </button>
             ))}
           </div>
-          <div className="text-right">
-            <p className="text-[11px] font-bold tracking-wide text-orange-200/80 uppercase">{t(lang, 'cashBalance')}</p>
-            <p className="text-xl sm:text-2xl font-bold text-white tabular-nums leading-tight">
+          <div className="hero-stat">
+            <p className="hs-label text-[11px] font-bold tracking-wide text-orange-200/80 uppercase">{t(lang, 'cashBalance')}</p>
+            <p className="hs-value text-xl sm:text-2xl font-bold text-white tabular-nums leading-tight">
               <CountUp value={cash} format={money} />
             </p>
           </div>
@@ -177,7 +177,7 @@ export default function Dashboard() {
       {showSetup && (
         <section className="card p-5 mt-3 !border-orange-200 bg-gradient-to-br from-orange-50 to-white rise">
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex-1 min-w-52">
+            <div className="flex-1 min-w-0 basis-full sm:basis-auto">
               <h2 className="font-bold text-lg text-stone-900">{t(lang, 'setupTitle')}</h2>
               <p className="text-sm text-stone-500 mt-0.5">{t(lang, 'setupHint')}</p>
             </div>
@@ -217,7 +217,7 @@ export default function Dashboard() {
                     {t(lang, a.kind === 'feed' ? 'lowFeed' : a.kind === 'vaccine' ? 'vaccineDue'
                       : a.kind === 'loan' ? 'loanDue' : a.kind === 'task' ? 'taskOverdue' : 'alerts')}
                   </span>
-                  <span className="block text-sm font-semibold text-stone-700 truncate">
+                  <span className="alert-text block text-sm font-semibold text-stone-700 leading-snug">
                     {lang === 'bn' ? a.bn : a.en}
                   </span>
                 </span>

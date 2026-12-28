@@ -193,14 +193,14 @@ export default function Reports() {
       {/* ---------- Premium hero ---------- */}
       <section className="dash-hero rise no-print">
         <div className="relative z-10 flex flex-wrap items-start gap-4">
-          <div className="flex-1 min-w-56">
+          <div className="flex-1 min-w-0 basis-full sm:basis-auto">
             <p className="text-orange-200/90 text-sm font-semibold">{farmName}</p>
             <h1 className="display-font text-2xl sm:text-[34px] leading-tight font-bold text-white mt-1">
               {t(lang, 'reports')}
             </h1>
             <p className="text-stone-300 text-sm mt-1">{t(lang, 'reportsSub')} · {todayLine}</p>
           </div>
-          <div className="flex flex-wrap gap-2 shrink-0">
+          <div className="hero-actions shrink-0">
             <button type="button" onClick={share}
               className="btn !bg-white/10 !text-white border border-white/25 backdrop-blur hover:!bg-white/20">
               <Icon name="upload" size={16} />{t(lang, 'shareReport')}
@@ -216,7 +216,7 @@ export default function Reports() {
           </div>
         </div>
         <div className="relative z-10 mt-5 flex flex-wrap items-end justify-between gap-4">
-          <div>
+          <div className="w-full sm:w-auto min-w-0">
             <div className="dash-segmented" role="tablist" aria-label={t(lang, 'periodLabel')}>
               {PERIODS.map(([key, label]) => (
                 <button key={key} role="tab" aria-selected={!custom && period === key}
@@ -226,16 +226,16 @@ export default function Reports() {
                 </button>
               ))}
             </div>
-            <div className="flex flex-wrap items-center gap-2 mt-3">
-              <span className="text-xs font-bold text-orange-200/90 uppercase tracking-wide">
+            <div className="date-range mt-3">
+              <span className="dr-title text-xs font-bold text-orange-200/90 uppercase tracking-wide">
                 {t(lang, 'customRange')}
               </span>
-              <label className="flex items-center gap-1.5 text-xs font-semibold text-stone-300">
+              <label className="text-xs font-semibold text-stone-300">
                 {t(lang, 'fromDate')}
                 <input type="date" className="prem-date-input" value={from} max={to || undefined}
                   onChange={(e) => setFrom(e.target.value)} aria-label={t(lang, 'fromDate')} />
               </label>
-              <label className="flex items-center gap-1.5 text-xs font-semibold text-stone-300">
+              <label className="text-xs font-semibold text-stone-300">
                 {t(lang, 'toDate')}
                 <input type="date" className="prem-date-input" value={to} min={from || undefined}
                   onChange={(e) => setTo(e.target.value)} aria-label={t(lang, 'toDate')} />
@@ -243,12 +243,12 @@ export default function Reports() {
               {custom && <span className="chip bg-orange-500 text-white">{periodLabel}</span>}
             </div>
           </div>
-          <div className="text-right">
-            <p className="text-[11px] font-bold tracking-wide text-orange-200/80 uppercase">{t(lang, 'netProfit')}</p>
-            <p className="text-2xl sm:text-[32px] font-bold text-white tabular-nums leading-tight">
+          <div className="hero-stat">
+            <p className="hs-label text-[11px] font-bold tracking-wide text-orange-200/80 uppercase">{t(lang, 'netProfit')}</p>
+            <p className="hs-value text-2xl sm:text-[32px] font-bold text-white tabular-nums leading-tight">
               <CountUp value={tot.profit} format={money} />
             </p>
-            <p className="text-xs text-stone-300 font-medium">{periodLabel}</p>
+            <p className="hs-value hidden sm:block text-xs text-stone-300 font-medium">{periodLabel}</p>
           </div>
         </div>
       </section>

@@ -69,11 +69,11 @@ export default function Home() {
               )}
             </div>
           )}
-          <div className="absolute top-0 left-0 p-5 sm:p-8 max-w-md pointer-events-none">
+          <div className="hero-copy">
             <p className="chip bg-white/85 text-orange-800 shadow-sm"><Icon name="sun" size={14} />{t(lang, 'liveStats')}</p>
-            <h1 className="display-font text-[34px] leading-[1.08] sm:text-6xl font-bold text-stone-900 mt-3 drop-shadow-sm">{farmName}</h1>
-            <p className="text-stone-700 font-medium mt-2 text-[15px] sm:text-base">{t(lang, 'tagline')}</p>
-            <div className="flex mt-5 pointer-events-auto">
+            <h1 className="display-font text-[32px] leading-[1.12] sm:text-6xl font-bold text-stone-900 mt-2.5">{farmName}</h1>
+            <p className="hero-tagline">{t(lang, 'tagline')}</p>
+            <div className="flex mt-4 pointer-events-auto">
               <a href="#/m/cattle" className="btn btn-brand shadow-lg shadow-orange-900/25">{t(lang, 'heroCta')}</a>
             </div>
           </div>
@@ -83,11 +83,11 @@ export default function Home() {
       {/* 6 quick cards directly under the 3D card */}
       <section aria-label={t(lang, 'quickAccess')} className="grid grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3 mt-3">
         {quick.map((q, i) => (
-          <a key={q.route} href={q.route} className="card p-3.5 sm:p-4 hover:-translate-y-0.5 hover:shadow-lg transition-all rise"
+          <a key={q.route} href={q.route} className="card p-3 sm:p-4 hover:-translate-y-0.5 hover:shadow-lg transition-all rise"
             style={{ animationDelay: `${i * 50}ms` }}>
             <span className="w-10 h-10 rounded-2xl bg-orange-50 text-orange-700 grid place-items-center"><Icon name={q.icon} size={20} /></span>
-            <p className="font-bold text-stone-800 mt-2.5 text-[15px]">{q.label}</p>
-            <p className="text-[13px] text-stone-500 font-semibold truncate">{q.value}</p>
+            <p className="font-bold text-stone-800 mt-2.5 text-[14px] sm:text-[15px] leading-tight">{q.label}</p>
+            <p className="text-[12.5px] sm:text-[13px] text-stone-500 font-semibold tabular-nums break-words leading-snug mt-0.5">{q.value}</p>
           </a>
         ))}
       </section>
@@ -95,7 +95,7 @@ export default function Home() {
       <section className="mt-8">
         <div className="flex items-end justify-between gap-3 mb-3">
           <h2 className="text-xl sm:text-2xl font-bold text-stone-900">{t(lang, 'liveStats')}</h2>
-          <p className="text-xs sm:text-[13px] text-stone-400 font-medium text-right">{t(lang, 'statNote')}</p>
+          <p className="hidden min-[420px]:block text-xs sm:text-[13px] text-stone-400 font-medium text-right">{t(lang, 'statNote')}</p>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
           {stats.map((s) => (
@@ -127,10 +127,10 @@ export default function Home() {
         <p className="text-sm text-stone-400 font-medium mb-3 mt-0.5">{t(lang, 'modulesSub')}</p>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">
           {MODULES.map((m) => (
-            <a key={m.key} href={`#/m/${m.key}`} className="card p-4 flex items-center gap-3 hover:-translate-y-0.5 hover:shadow-lg transition-all">
+            <a key={m.key} href={`#/m/${m.key}`} className="card p-3.5 sm:p-4 flex items-center gap-2.5 sm:gap-3 hover:-translate-y-0.5 hover:shadow-lg transition-all">
               <span className="w-10 h-10 rounded-2xl bg-stone-900 text-orange-300 grid place-items-center shrink-0"><Icon name={m.icon} size={19} /></span>
               <span className="min-w-0">
-                <span className="block font-bold text-stone-800 text-[14.5px] leading-tight truncate">{m[lang]}</span>
+                <span className="block font-bold text-stone-800 text-[13.5px] sm:text-[14.5px] leading-snug">{m[lang]}</span>
                 <span className="block text-xs text-stone-400 font-semibold">{fmtNum(lang, (data[m.key] || []).length)} {t(lang, 'records')}</span>
               </span>
             </a>
