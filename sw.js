@@ -2,7 +2,7 @@
 // Bump VERSION on each deploy that changes this file's strategy; hashed
 // /assets/* files are immutable, navigations are network-first so a new
 // index.html (pointing at new hashes) is picked up immediately.
-const VERSION = 'ba-v3-2026-12-28'
+const VERSION = 'ba-v4-2026-12-28-redesign'
 const CACHE = `biswas-agro-${VERSION}`
 
 self.addEventListener('install', () => self.skipWaiting())
