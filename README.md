@@ -68,8 +68,9 @@ already in `vercel.json`), add the three env vars above, deploy. Every push to `
 then auto-deploys.
 
 ### GitHub Pages (current live)
-`.github/workflows/pages.yml` builds (relative base, works on Pages subpath and Vercel) and deploys on
-every push to `main`. Optional repo variables `VITE_SUPABASE_URL`,
+GitHub Pages serves the `gh-pages` branch (production `dist/` build, relative base so the
+same build works on Pages subpath and Vercel). `.github/workflows/pages.yml` is included
+for automatic Actions deploys once workflow permission is granted to the GitHub App. Optional repo variables `VITE_SUPABASE_URL`,
 `VITE_SUPABASE_ANON_KEY`, `VITE_ADMIN_EMAILS` enable the live database there too.
 
 ### Netlify
