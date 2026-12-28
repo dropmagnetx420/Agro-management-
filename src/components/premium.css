@@ -1,19 +1,19 @@
 /* --- Investor + Reports premium pages (shared, lazy chunks only) --- */
 .prem-avatar{display:grid;place-items:center;border-radius:999px;color:#fff;font-weight:800;flex-shrink:0;
-  background:linear-gradient(135deg,#F97316,#9A3412);border:2px solid rgba(253,186,116,.65);overflow:hidden}
+  background:#9A3412;border:2px solid #FDBA74;overflow:hidden}
 .prem-avatar img{width:100%;height:100%;object-fit:cover}
 .prem-rank{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;font-size:13px;font-weight:800;
   background:#FFF1E7;color:#9A3412;font-variant-numeric:tabular-nums;flex-shrink:0}
-.prem-rank.is-top{background:linear-gradient(135deg,#F59E0B,#C2410C);color:#fff;box-shadow:0 8px 16px -8px rgba(194,65,12,.8)}
+.prem-rank.is-top{background:#C2410C;color:#fff}
 .prem-inv-row{width:100%;text-align:left;display:flex;align-items:center;gap:.75rem;padding:.8rem .6rem;
-  border-radius:18px;min-height:64px;cursor:pointer;transition:background .15s ease}
+  border-radius:12px;min-height:64px;cursor:pointer;transition:background .15s ease}
 .prem-inv-row:hover{background:#FFF7ED}
 .prem-inv-row:active{transform:scale(.995)}
 .prem-expand{overflow:hidden;animation:premexpand .28s cubic-bezier(.22,1,.36,1) both}
 @keyframes premexpand{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .prem-share-bar{display:block;height:6px;border-radius:999px;background:#F3EBDD;overflow:hidden;margin-top:.45rem}
 .prem-share-bar>span{display:block;height:100%;border-radius:999px;
-  background:linear-gradient(90deg,#FDBA74,#C2410C);transition:width .7s cubic-bezier(.22,1,.36,1)}
+  background:#C2410C;transition:width .7s cubic-bezier(.22,1,.36,1)}
 .prem-gauge{transform:rotate(-90deg)}
 .prem-gauge circle{transition:stroke-dashoffset .8s cubic-bezier(.22,1,.36,1)}
 .prem-row{display:flex;align-items:center;gap:.75rem;padding:.65rem .6rem;border-radius:14px;min-height:52px}
@@ -24,7 +24,7 @@
   border-bottom:1px solid #F7F0E2;font-variant-numeric:tabular-nums}
 .prem-table-row:last-child{border-bottom:0}
 .prem-table-row:hover{background:#FFF7ED;border-radius:12px}
-.prem-pending{border:1.5px solid #FDE68A;background:linear-gradient(135deg,#FFFBEB,#FFF7ED);border-radius:18px}
+.prem-pending{border:1px solid #FDE68A;background:#FFFBEB;border-radius:14px}
 .prem-print-head{display:none}
 .prem-date-input{min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.35);
   background:rgba(255,255,255,.12);color:#fff;padding:.4rem .6rem;font-weight:600;color-scheme:dark}

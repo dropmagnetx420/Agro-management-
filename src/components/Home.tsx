@@ -51,60 +51,55 @@ export default function Home() {
 
   return (
     <div>
-      <section ref={heroRef} className="relative overflow-hidden rounded-[28px] shadow-xl shadow-orange-900/10 rise"
-        style={{ background: 'linear-gradient(180deg,#BEE3F8 0%,#D9F2E2 55%,#A7D8A8 100%)' }}>
-        <div className="relative h-[380px] xs:h-[400px] sm:h-[440px]">
+      <section ref={heroRef} className="grid lg:grid-cols-[minmax(270px,1fr)_1.7fr] gap-5 lg:gap-8 items-center rise">
+        <div>
+          <p className="hero-eyebrow">{t(lang, 'liveStats')}</p>
+          <h1 className="hero-title">{farmName}</h1>
+          <p className="hero-tagline">{t(lang, 'tagline')}</p>
+          <div className="flex mt-5">
+            <a href="#/m/cattle" className="btn btn-brand">{t(lang, 'heroCta')}</a>
+          </div>
+        </div>
+        <div className="hero-3d">
           {show3d ? (
-            <Suspense fallback={<div className="absolute inset-0 grid place-items-center text-orange-900 font-bold">{t(lang, 'loading')}</div>}>
+            <Suspense fallback={<div className="absolute inset-0 grid place-items-center text-stone-600 font-semibold">{t(lang, 'loading')}</div>}>
               <Farm3D farmName={farmName} />
             </Suspense>
           ) : (
             <div className="absolute inset-0 hero-poster" aria-hidden="true">
-              <span className="absolute right-[8%] bottom-[16%] text-emerald-900/25" style={{ animation: 'floaty 3s ease-in-out infinite' }}><Icon name="leaf" size={72} /></span>
               {slowNet && (
                 <button onClick={() => setShow3d(true)}
-                  className="absolute right-4 bottom-4 btn glass text-stone-800 !min-h-11 pointer-events-auto">
+                  className="absolute right-3 bottom-3 btn btn-ghost !min-h-11">
                   <Icon name="sun" size={17} />{t(lang, 'load3d')}
                 </button>
               )}
             </div>
           )}
-          <div className="hero-copy">
-            <p className="chip bg-white/85 text-orange-800 shadow-sm"><Icon name="sun" size={14} />{t(lang, 'liveStats')}</p>
-            <h1 className="display-font text-[32px] leading-[1.12] sm:text-6xl font-bold text-stone-900 mt-2.5">{farmName}</h1>
-            <p className="hero-tagline">{t(lang, 'tagline')}</p>
-            <div className="flex mt-4 pointer-events-auto">
-              <a href="#/m/cattle" className="btn btn-brand shadow-lg shadow-orange-900/25">{t(lang, 'heroCta')}</a>
-            </div>
-          </div>
         </div>
       </section>
 
       {/* 6 quick cards directly under the 3D card */}
-      <section aria-label={t(lang, 'quickAccess')} className="grid grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3 mt-3">
+      <section aria-label={t(lang, 'quickAccess')} className="grid grid-cols-3 lg:grid-cols-6 gap-2.5 mt-5">
         {quick.map((q, i) => (
-          <a key={q.route} href={q.route} className="card p-3 sm:p-4 hover:-translate-y-0.5 hover:shadow-lg transition-all rise"
+          <a key={q.route} href={q.route} className="card px-3 py-3 sm:px-3.5 hover:border-orange-300 transition-colors rise"
             style={{ animationDelay: `${i * 50}ms` }}>
-            <span className="w-10 h-10 rounded-2xl bg-orange-50 text-orange-700 grid place-items-center"><Icon name={q.icon} size={20} /></span>
-            <p className="font-bold text-stone-800 mt-2.5 text-[14px] sm:text-[15px] leading-tight">{q.label}</p>
-            <p className="text-[12.5px] sm:text-[13px] text-stone-500 font-semibold tabular-nums break-words leading-snug mt-0.5">{q.value}</p>
+            <span className="text-orange-700"><Icon name={q.icon} size={19} /></span>
+            <p className="font-semibold text-stone-600 mt-2 text-[13px] leading-tight">{q.label}</p>
+            <p className="text-[15px] sm:text-base text-stone-900 font-bold tabular-nums break-words leading-snug mt-0.5">{q.value}</p>
           </a>
         ))}
       </section>
 
-      <section className="mt-8">
+      <section className="mt-7">
         <div className="flex items-end justify-between gap-3 mb-3">
-          <h2 className="text-xl sm:text-2xl font-bold text-stone-900">{t(lang, 'liveStats')}</h2>
+          <h2 className="text-lg sm:text-xl font-bold text-stone-900">{t(lang, 'liveStats')}</h2>
           <p className="hidden min-[420px]:block text-xs sm:text-[13px] text-stone-400 font-medium text-right">{t(lang, 'statNote')}</p>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
           {stats.map((s) => (
-            <div key={s.label} className="card p-4 text-center">
-              <span className="w-11 h-11 mx-auto rounded-full bg-gradient-to-br from-orange-500 to-orange-800 text-white grid place-items-center">
-                <Icon name={s.icon} size={21} />
-              </span>
-              <p className="text-2xl font-bold text-stone-900 mt-2"><CountUp value={s.value} format={(n) => fmtNum(lang, n)} /></p>
-              <p className="text-[13px] font-semibold text-stone-500">{s.label}</p>
+            <div key={s.label} className="card px-3 py-3.5">
+              <span className="flex items-center gap-1.5 text-stone-500 text-[13px] font-semibold"><span className="text-orange-700"><Icon name={s.icon} size={17} /></span>{s.label}</span>
+              <p className="text-[22px] font-bold text-stone-900 mt-1 leading-tight"><CountUp value={s.value} format={(n) => fmtNum(lang, n)} /></p>
             </div>
           ))}
         </div>
@@ -123,12 +118,12 @@ export default function Home() {
       )}
 
       <section className="mt-8">
-        <h2 className="text-xl sm:text-2xl font-bold text-stone-900">{t(lang, 'modules')}</h2>
+        <h2 className="text-lg sm:text-xl font-bold text-stone-900">{t(lang, 'modules')}</h2>
         <p className="text-sm text-stone-400 font-medium mb-3 mt-0.5">{t(lang, 'modulesSub')}</p>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">
           {MODULES.map((m) => (
-            <a key={m.key} href={`#/m/${m.key}`} className="card p-3.5 sm:p-4 flex items-center gap-2.5 sm:gap-3 hover:-translate-y-0.5 hover:shadow-lg transition-all">
-              <span className="w-10 h-10 rounded-2xl bg-stone-900 text-orange-300 grid place-items-center shrink-0"><Icon name={m.icon} size={19} /></span>
+            <a key={m.key} href={`#/m/${m.key}`} className="card px-3.5 py-3 flex items-center gap-2.5 hover:border-orange-300 transition-colors">
+              <span className="w-9 h-9 rounded-[10px] bg-orange-50 text-orange-700 grid place-items-center shrink-0"><Icon name={m.icon} size={18} /></span>
               <span className="min-w-0">
                 <span className="block font-bold text-stone-800 text-[13.5px] sm:text-[14.5px] leading-snug">{m[lang]}</span>
                 <span className="block text-xs text-stone-400 font-semibold">{fmtNum(lang, (data[m.key] || []).length)} {t(lang, 'records')}</span>

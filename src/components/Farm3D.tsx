@@ -83,7 +83,7 @@ export default function Farm3D({ farmName }: { farmName: string }) {
     const scene = new THREE.Scene()
     scene.fog = new THREE.Fog(0xcfe8d8, 26, 46)
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100)
-    camera.position.set(0, 7.5, 17.5); camera.lookAt(0, 1.2, 0)
+    camera.position.set(0, 6.9, 18); camera.lookAt(0, 1.1, 0)
 
     scene.add(new THREE.HemisphereLight(0xfff6e5, 0x5da864, 1.05))
     const sun = new THREE.DirectionalLight(0xffe3b3, 2.1)
@@ -199,7 +199,7 @@ export default function Farm3D({ farmName }: { farmName: string }) {
     const resize = () => {
       const w = host.clientWidth || 600, h = host.clientHeight || 340
       renderer.setSize(w, h); camera.aspect = w / h
-      camera.position.z = w < 520 ? 21 : 17.5
+      camera.position.z = w < 520 ? 19.5 : 18
       camera.updateProjectionMatrix()
     }
     resize()
@@ -223,8 +223,8 @@ export default function Farm3D({ farmName }: { farmName: string }) {
         pond.scale.set(1.25 + Math.sin(t * 1.4) * 0.015, 0.8 + Math.cos(t * 1.4) * 0.01, 1)
       }
       camera.position.x += (targetX * 1.6 - camera.position.x) * 0.04
-      camera.position.y += (7.5 - targetY * 0.9 - camera.position.y) * 0.04
-      camera.lookAt(0, 1.2, 0)
+      camera.position.y += (6.9 - targetY * 0.9 - camera.position.y) * 0.04
+      camera.lookAt(0, 1.1, 0)
       renderer.render(scene, camera)
     }
     animate()

@@ -147,14 +147,14 @@ export default function Dashboard() {
         <div className="relative z-10 flex flex-wrap items-start gap-4">
           <div className="flex-1 min-w-0 basis-full sm:basis-auto">
             <p className="text-orange-200/90 text-sm font-semibold">{greeting}{session?.name ? `, ${session.name.split(' ')[0]}` : ''}</p>
-            <h1 className="display-font text-2xl sm:text-[34px] leading-tight font-bold text-white mt-1">{farmName}</h1>
+            <h1 className="display-font text-[22px] sm:text-[28px] leading-tight font-bold text-white mt-1">{farmName}</h1>
             <p className="text-stone-300 text-sm mt-1">{t(lang, 'commandSub')} · {dateLine}</p>
           </div>
           <a href="#/reports" className="btn !bg-white/10 !text-white border border-white/25 backdrop-blur hover:!bg-white/20 shrink-0">
             <Icon name="report" size={17} />{t(lang, 'reports')}
           </a>
         </div>
-        <div className="relative z-10 mt-5 flex flex-wrap items-end justify-between gap-4">
+        <div className="relative z-10 mt-4 flex flex-wrap items-end justify-between gap-4">
           <div className="dash-segmented" role="tablist" aria-label={t(lang, 'summary')}>
             {PERIODS.map(([key, label]) => (
               <button key={key} role="tab" aria-selected={period === key}
@@ -175,7 +175,7 @@ export default function Dashboard() {
 
       {/* ---------- Setup checklist ---------- */}
       {showSetup && (
-        <section className="card p-5 mt-3 !border-orange-200 bg-gradient-to-br from-orange-50 to-white rise">
+        <section className="card p-5 mt-3 !border-orange-200 bg-white rise">
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex-1 min-w-0 basis-full sm:basis-auto">
               <h2 className="font-bold text-lg text-stone-900">{t(lang, 'setupTitle')}</h2>
@@ -188,7 +188,7 @@ export default function Dashboard() {
           </div>
           <div className="h-2 rounded-full bg-orange-100 mt-4 overflow-hidden" role="progressbar"
             aria-valuenow={setupPct} aria-valuemin={0} aria-valuemax={100} aria-label={t(lang, 'setupProgress')}>
-            <div className="h-full rounded-full bg-gradient-to-r from-orange-500 to-orange-700 transition-all duration-700"
+            <div className="h-full rounded-full bg-orange-700 transition-all duration-700"
               style={{ width: `${setupPct}%` }} />
           </div>
           <div className="flex flex-wrap gap-2 mt-4">
@@ -243,7 +243,7 @@ export default function Dashboard() {
               ['sales', 'tag', 'addSale'], ['purchases', 'cart', 'addPurchase'],
             ] as const).map(([key, icon, label]) => (
               <button key={key} type="button" onClick={() => quickAdd(key)} className="dash-quick">
-                <span className="w-10 h-10 rounded-2xl bg-gradient-to-br from-orange-500 to-orange-800 text-white grid place-items-center shadow-md shadow-orange-600/25">
+                <span className="w-9 h-9 rounded-[10px] bg-orange-50 text-orange-700 grid place-items-center">
                   <Icon name={icon} size={19} />
                 </span>
                 <span className="text-[12px] sm:text-sm font-bold text-stone-700 leading-tight">{t(lang, label)}</span>
@@ -258,16 +258,16 @@ export default function Dashboard() {
         <article className="dash-kpi-hero col-span-2 rise">
           <div className="relative z-10">
             <div className="flex items-start justify-between gap-3">
-              <p className="text-sm font-semibold text-orange-100">{t(lang, 'netProfit')}</p>
+              <p className="text-sm font-semibold text-stone-500">{t(lang, 'netProfit')}</p>
               <Trend cur={tot.profit} prev={prev ? prev.profit : null} lang={lang} />
             </div>
             <p className="dash-kpi-big"><CountUp value={tot.profit} format={money} /></p>
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-orange-100/90 font-medium">
-              <span>{t(lang, 'profitMargin')}: <b className="text-white tabular-nums">{fmtNum(lang, margin, 1)}%</b></span>
-              <span>{t(lang, 'feedCost')}: <b className="text-white tabular-nums">{money(tot.feedCost)}</b></span>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-stone-500 font-medium">
+              <span>{t(lang, 'profitMargin')}: <b className="text-stone-900 tabular-nums">{fmtNum(lang, margin, 1)}%</b></span>
+              <span>{t(lang, 'feedCost')}: <b className="text-stone-900 tabular-nums">{money(tot.feedCost)}</b></span>
             </div>
             <div className="mt-3 opacity-90">
-              <Sparkline values={buckets.map((b) => b.profit)} color="#FDBA74" height={40} />
+              <Sparkline values={buckets.map((b) => b.profit)} color="#C2410C" height={40} />
             </div>
           </div>
         </article>
@@ -318,7 +318,7 @@ export default function Dashboard() {
           <div className="h-2 rounded-full bg-orange-100 mt-2 overflow-hidden" role="progressbar"
             aria-valuenow={Math.min(100, Math.round(roi))} aria-valuemin={0} aria-valuemax={100}
             aria-label={t(lang, 'payoutRatio')}>
-            <div className="h-full bg-gradient-to-r from-orange-500 to-orange-700 rounded-full transition-all duration-700"
+            <div className="h-full bg-orange-700 rounded-full transition-all duration-700"
               style={{ width: `${Math.min(100, roi)}%` }} />
           </div>
           <p className="dash-kpi-sub">{t(lang, 'payoutRatio')} · {t(lang, 'distributable')} {money(distributable)}</p>

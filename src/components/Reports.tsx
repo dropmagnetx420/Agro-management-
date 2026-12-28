@@ -195,7 +195,7 @@ export default function Reports() {
         <div className="relative z-10 flex flex-wrap items-start gap-4">
           <div className="flex-1 min-w-0 basis-full sm:basis-auto">
             <p className="text-orange-200/90 text-sm font-semibold">{farmName}</p>
-            <h1 className="display-font text-2xl sm:text-[34px] leading-tight font-bold text-white mt-1">
+            <h1 className="display-font text-[22px] sm:text-[28px] leading-tight font-bold text-white mt-1">
               {t(lang, 'reports')}
             </h1>
             <p className="text-stone-300 text-sm mt-1">{t(lang, 'reportsSub')} · {todayLine}</p>
@@ -215,7 +215,7 @@ export default function Reports() {
             </button>
           </div>
         </div>
-        <div className="relative z-10 mt-5 flex flex-wrap items-end justify-between gap-4">
+        <div className="relative z-10 mt-4 flex flex-wrap items-end justify-between gap-4">
           <div className="w-full sm:w-auto min-w-0">
             <div className="dash-segmented" role="tablist" aria-label={t(lang, 'periodLabel')}>
               {PERIODS.map(([key, label]) => (
@@ -258,16 +258,16 @@ export default function Reports() {
         <article className="dash-kpi-hero col-span-2 rise">
           <div className="relative z-10">
             <div className="flex items-start justify-between gap-3">
-              <p className="text-sm font-semibold text-orange-100">{t(lang, 'netProfit')} · {periodLabel}</p>
+              <p className="text-sm font-semibold text-stone-500">{t(lang, 'netProfit')} · {periodLabel}</p>
               <Trend cur={tot.profit} prev={prev ? prev.profit : null} lang={lang} />
             </div>
             <p className="dash-kpi-big"><CountUp value={tot.profit} format={money} /></p>
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-orange-100/90 font-medium">
-              <span>{t(lang, 'profitMargin')}: <b className="text-white tabular-nums">{fmtNum(lang, margin, 1)}%</b></span>
-              <span>{t(lang, 'feedCost')}: <b className="text-white tabular-nums">{money(tot.feedCost)}</b></span>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-stone-500 font-medium">
+              <span>{t(lang, 'profitMargin')}: <b className="text-stone-900 tabular-nums">{fmtNum(lang, margin, 1)}%</b></span>
+              <span>{t(lang, 'feedCost')}: <b className="text-stone-900 tabular-nums">{money(tot.feedCost)}</b></span>
             </div>
             <div className="mt-3 opacity-90">
-              <Sparkline values={buckets.map((b) => b.profit)} color="#FDBA74" height={40} />
+              <Sparkline values={buckets.map((b) => b.profit)} color="#C2410C" height={40} />
             </div>
           </div>
         </article>

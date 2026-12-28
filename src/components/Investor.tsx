@@ -153,7 +153,7 @@ export default function Investor() {
             <p className="text-orange-200/90 text-sm font-semibold">
               {greeting}{session?.name ? `, ${session.name.split(' ')[0]}` : ''}
             </p>
-            <h1 className="display-font text-2xl sm:text-[34px] leading-tight font-bold text-white mt-1">
+            <h1 className="display-font text-[22px] sm:text-[28px] leading-tight font-bold text-white mt-1">
               {t(lang, 'investorPanel')}
             </h1>
             <p className="text-stone-300 text-sm mt-1">{farmName} · {t(lang, 'investorWelcome')} · {dateLine}</p>
@@ -172,7 +172,7 @@ export default function Investor() {
             </div>
           )}
         </div>
-        <div className="relative z-10 mt-5 flex flex-wrap items-end justify-between gap-4">
+        <div className="relative z-10 mt-4 flex flex-wrap items-end justify-between gap-4">
           <div className="dash-segmented" role="tablist" aria-label={t(lang, 'summary')}>
             {PERIODS.map(([key, label]) => (
               <button key={key} role="tab" aria-selected={period === key}
@@ -206,7 +206,7 @@ export default function Investor() {
               ['profit', 'payout', 'addPayout'],
             ] as const).map(([key, icon, label]) => (
               <button key={key} type="button" onClick={() => quickAdd(key)} className="dash-quick">
-                <span className="w-10 h-10 rounded-2xl bg-gradient-to-br from-orange-500 to-orange-800 text-white grid place-items-center shadow-md shadow-orange-600/25">
+                <span className="w-9 h-9 rounded-[10px] bg-orange-50 text-orange-700 grid place-items-center">
                   <Icon name={icon} size={19} />
                 </span>
                 <span className="text-[12px] sm:text-sm font-bold text-stone-700 leading-tight">{t(lang, label)}</span>
@@ -221,16 +221,16 @@ export default function Investor() {
         <article className="dash-kpi-hero col-span-2 rise">
           <div className="relative z-10">
             <div className="flex items-start justify-between gap-3">
-              <p className="text-sm font-semibold text-orange-100">{t(lang, 'investment')}</p>
+              <p className="text-sm font-semibold text-stone-500">{t(lang, 'investment')}</p>
               <Trend cur={tot.investment} prev={prev ? prev.investment : null} lang={lang} />
             </div>
             <p className="dash-kpi-big"><CountUp value={all.investment} format={money} /></p>
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-orange-100/90 font-medium">
-              <span>{t(lang, 'periodInvestment')}: <b className="text-white tabular-nums">{money(tot.investment)}</b></span>
-              <span>{t(lang, 'totalInvestors')}: <b className="text-white tabular-nums">{fmtNum(lang, investors.length)}</b></span>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-stone-500 font-medium">
+              <span>{t(lang, 'periodInvestment')}: <b className="text-stone-900 tabular-nums">{money(tot.investment)}</b></span>
+              <span>{t(lang, 'totalInvestors')}: <b className="text-stone-900 tabular-nums">{fmtNum(lang, investors.length)}</b></span>
             </div>
             <div className="mt-3 opacity-90">
-              <Sparkline values={buckets.map((b) => b.investment)} color="#FDBA74" height={40} />
+              <Sparkline values={buckets.map((b) => b.investment)} color="#C2410C" height={40} />
             </div>
           </div>
         </article>
@@ -288,7 +288,7 @@ export default function Investor() {
 
       {/* ---------- My share ---------- */}
       {mine && (
-        <section className="card p-5 mt-3 bg-gradient-to-br from-orange-50 to-white !border-orange-200 rise">
+        <section className="card p-5 mt-3 bg-white !border-orange-200 rise">
           <SectionHead icon="users" title={`${t(lang, 'myShare')} — ${mine.name}`}
             action={<span className="chip bg-orange-100 text-orange-800 tabular-nums">
               {t(lang, 'rank')} {fmtNum(lang, rankOf.get(mine.name.toLowerCase()) || 0)}</span>} />

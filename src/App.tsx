@@ -138,7 +138,7 @@ export default function App() {
       <header className={`app-header ${scrolled ? 'is-scrolled' : ''}`}>
         <div className="header-inner">
           <a href="#/" className="brand-link" aria-label={farmName}>
-            <span className="brand-mark"><Icon name="leaf" size={20} /></span>
+            <span className="brand-mark"><Icon name="leaf" size={17} /></span>
             <span className="min-w-0">
               <span className="brand-name block">{farmName}</span>
               <span className="brand-sub">
@@ -150,7 +150,7 @@ export default function App() {
           <nav className="hidden lg:flex items-center gap-1" aria-label={t(lang, 'panel')}>
             {navMain.map((n) => (
               <a key={n.route} href={`#${n.route}`}
-                className={`px-3.5 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${isActive(n.route) ? 'bg-orange-700 text-white shadow' : 'text-stone-600 hover:bg-orange-50 hover:text-orange-800'}`}>
+                className={`relative px-3 py-2 text-sm whitespace-nowrap transition-colors ${isActive(n.route) ? 'font-bold text-stone-900 after:absolute after:left-3 after:right-3 after:-bottom-[13px] after:h-[2px] after:bg-orange-700' : 'font-medium text-stone-500 hover:text-stone-900'}`}>
                 {n.label}
               </a>
             ))}
@@ -163,7 +163,7 @@ export default function App() {
             <>
               <a href="#/dashboard" className="btn btn-brand header-login hidden md:inline-flex">{t(lang, 'panel')}</a>
               <a href="#/profile" aria-label={t(lang, 'profile')} className="shrink-0 rounded-full ring-2 ring-transparent hover:ring-orange-200 transition-shadow">
-                <Avatar photo={photo} name={session.name} size={40} />
+                <Avatar photo={photo} name={session.name} size={36} />
               </a>
             </>
           ) : (
@@ -172,8 +172,8 @@ export default function App() {
         </div>
       </header>
 
-      <div className="flex-1 w-full max-w-7xl mx-auto px-3.5 sm:px-5 py-4 sm:py-6 flex gap-5 items-start">
-        <aside className="hidden lg:block w-60 shrink-0 sticky top-24 card p-3 max-h-[calc(100dvh-8rem)] overflow-y-auto no-print">
+      <div className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-5 py-5 sm:py-7 flex gap-5 items-start">
+        <aside className="hidden lg:block w-56 shrink-0 sticky top-20 px-1 py-1 max-h-[calc(100dvh-8rem)] overflow-y-auto no-print">
           <nav aria-label={t(lang, 'modules')}>
             {navMain.map((n) => (
               <a key={n.route} href={`#${n.route}`} className={`nav-link ${isActive(n.route) ? 'active' : ''}`}>
@@ -198,7 +198,7 @@ export default function App() {
             ))}
           </nav>
         </aside>
-        <main className="flex-1 min-w-0 pb-8 lg:pb-6">
+        <main className="flex-1 min-w-0 pb-24 lg:pb-8">
           <Suspense fallback={<div aria-busy="true" aria-label={t(lang, 'loading')}><div className="skeleton h-9 w-56 mb-4" /><div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[0,1,2,3].map((i) => <div key={i} className="skeleton h-28" />)}</div><div className="skeleton h-64 mt-3" /></div>}>
             {page}
           </Suspense>
@@ -209,7 +209,7 @@ export default function App() {
         <div className="max-w-7xl mx-auto px-5 py-8 grid sm:grid-cols-3 gap-6">
           <div>
             <p className="flex items-center gap-2.5 font-bold text-white text-lg">
-              <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-orange-800 grid place-items-center"><Icon name="leaf" size={19} /></span>
+              <span className="w-8 h-8 rounded-[9px] bg-orange-700 grid place-items-center"><Icon name="leaf" size={17} /></span>
               {farmName}
             </p>
             <p className="text-sm text-stone-400 mt-2.5 leading-relaxed">{t(lang, 'footerNote')}</p>
