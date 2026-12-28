@@ -12,7 +12,14 @@ export default function EntityPage({ def }: { def: ModuleDef }) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
   const [sortNew, setSortNew] = useState(true)
-  const [editing, setEditing] = useState<Rec | null | 'new'>(null)
+  const [editing, setEditing] = useState<Rec | null | 'new'>(() => {
+    try {
+      if (canEdit && sessionStorage.getItem('ba2_quick_add') === def.key) {
+        sessionStorage.removeItem('ba2_quick_add'); return 'new'
+      }
+    } catch { /* ignore */ }
+    return null
+  })
   const [selected, setSelected] = useState<string[]>([])
   const [confirmIds, setConfirmIds] = useState<string[] | null>(null)
 

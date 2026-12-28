@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { t } from '../lib/i18n'
 import { useStore } from '../lib/store'
 import Icon from './Icon'
-import { CountUp } from './Charts'
+import { CountUp } from './CountUp'
 
 export function PageHead({ title, sub, action, back = true }: { title: string; sub?: string; action?: ReactNode; back?: boolean }) {
   const { lang } = useStore()

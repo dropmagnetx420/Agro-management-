@@ -5,7 +5,7 @@ import { t } from '../lib/i18n'
 import { useStore } from '../lib/store'
 import { fmtMoney, fmtNum } from '../lib/util'
 import Icon from './Icon'
-import { CountUp } from './Charts'
+import { CountUp } from './CountUp'
 
 const Farm3D = lazy(() => import('./Farm3D'))
 

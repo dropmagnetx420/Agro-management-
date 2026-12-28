@@ -51,6 +51,15 @@ const bn = {
   googlePending: 'Google লগইন প্রস্তুত আছে — Supabase সংযুক্ত হলেই এক ট্যাপে চালু হবে। এখন নাম-ইমেইল বা অ্যাডমিন PIN দিয়ে ঢুকুন।',
   googleSecure: 'নিরাপদ লগইন — পাসওয়ার্ড মনে রাখতে হবে না', load3d: '3D খামার দেখুন',
   modulesSub: 'সব হিসাব এক জায়গায়',
+  greetingMorning: 'শুভ সকাল', greetingAfternoon: 'শুভ দুপুর', greetingEvening: 'শুভ সন্ধ্যা', greetingNight: 'শুভ রাত্রি',
+  commandSub: 'খামারের পুরো চিত্র এক নজরে', vsPrev: 'আগের সময়ের তুলনায়', noPrevData: 'তুলনার ডেটা নেই',
+  cashBalance: 'নগদ ব্যালেন্স', profitMargin: 'লাভের হার', quickAdd: 'দ্রুত যোগ করুন',
+  addIncome: 'আয় যোগ', addExpense: 'ব্যয় যোগ', addSale: 'বেচা যোগ', addPurchase: 'কেনা যোগ',
+  cumulativeProfit: 'ক্রমবর্ধমান লাভ', livestockMix: 'পশুপাখির চিত্র', investorSummary: 'বিনিয়োগের চিত্র',
+  tasksDues: 'কাজ ও বাকি', upcoming: 'আসন্ন', overdue: 'সময় পেরিয়েছে', noTasksDues: 'কোনো বাকি কাজ বা ঋণ নেই',
+  chartEmpty: 'এই সময়ে কোনো হিসাব নেই', chartEmptyHint: 'আয়-ব্যয় যোগ করলেই এখানে চিত্র ফুটে উঠবে',
+  setupProgress: 'সেটআপ অগ্রগতি', payoutRatio: 'লভ্যাংশ ফেরতের হার', allClear: 'সব ঠিক আছে — আজ কোনো সতর্কতা নেই',
+  tapBarHint: 'বারে ট্যাপ করে বিস্তারিত দেখুন', shareOfTotal: 'মোটের অংশ',
 } as const
 
 export type TKey = keyof typeof bn
@@ -106,6 +115,15 @@ const en: Record<TKey, string> = {
   googlePending: 'Google login is ready — it switches on with one tap once Supabase is connected. For now, use name + email or the admin PIN.',
   googleSecure: 'Secure sign-in — no password to remember', load3d: 'View 3D farm',
   modulesSub: 'Every record in one place',
+  greetingMorning: 'Good morning', greetingAfternoon: 'Good afternoon', greetingEvening: 'Good evening', greetingNight: 'Good night',
+  commandSub: 'The whole farm picture at a glance', vsPrev: 'vs previous period', noPrevData: 'No comparison data',
+  cashBalance: 'Cash Balance', profitMargin: 'Profit Margin', quickAdd: 'Quick Add',
+  addIncome: 'Add Income', addExpense: 'Add Expense', addSale: 'Add Sale', addPurchase: 'Add Purchase',
+  cumulativeProfit: 'Cumulative Profit', livestockMix: 'Livestock Picture', investorSummary: 'Investment Picture',
+  tasksDues: 'Tasks & Dues', upcoming: 'Upcoming', overdue: 'Overdue', noTasksDues: 'No pending tasks or dues',
+  chartEmpty: 'No records in this period', chartEmptyHint: 'Add income or expense and the picture will appear here',
+  setupProgress: 'Setup progress', payoutRatio: 'Payout return rate', allClear: 'All clear — no alerts today',
+  tapBarHint: 'Tap a bar for details', shareOfTotal: 'Share of total',
 }
 
 export const dict: Record<Lang, Record<TKey, string>> = { bn, en }
