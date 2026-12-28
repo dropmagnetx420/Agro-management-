@@ -41,3 +41,38 @@ body { background: #FAF7F2; color: #1C1917; font-family: var(--font-sans); -webk
 .no-scrollbar::-webkit-scrollbar{display:none} .no-scrollbar{scrollbar-width:none}
 @media (prefers-reduced-motion: reduce){ .rise,.pop{animation:none} html{scroll-behavior:auto} }
 @media print { header, nav, .no-print { display:none !important; } body{background:#fff} .card{box-shadow:none} }
+
+/* --- Professional / mobile / speed polish pass --- */
+html { -webkit-text-size-adjust: 100%; }
+body { overflow-x: clip; -webkit-tap-highlight-color: transparent; text-rendering: optimizeLegibility; }
+img, svg, canvas { max-width: 100%; }
+.display-font { font-family: "Fraunces", "Hind Siliguri", serif; letter-spacing: -0.01em; }
+.card { transition: box-shadow .2s ease, transform .2s ease; }
+.btn-google {
+  display: inline-flex; align-items: center; justify-content: center; gap: .65rem;
+  min-height: 52px; padding: .7rem 1.4rem; border-radius: 999px; cursor: pointer;
+  background: #fff; color: #1F1F1F; border: 1px solid #DADCE0;
+  font-family: Roboto, "Hind Siliguri", system-ui, sans-serif;
+  font-size: 16px; font-weight: 500; letter-spacing: .01em;
+  box-shadow: 0 1px 2px rgba(60,64,67,.18), 0 8px 20px -12px rgba(60,64,67,.35);
+  transition: box-shadow .18s ease, background .18s ease, transform .12s ease;
+}
+.btn-google:hover { background: #F8FAFF; box-shadow: 0 2px 6px rgba(60,64,67,.22), 0 12px 24px -12px rgba(60,64,67,.4); }
+.btn-google:active { transform: scale(.98); }
+.btn-google:disabled { opacity: .75; cursor: wait; }
+.spinner { width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid #FDBA74; border-top-color: #C2410C; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.skeleton { border-radius: 16px; background: linear-gradient(100deg, #F3EBDD 40%, #FFFCF7 50%, #F3EBDD 60%); background-size: 200% 100%; animation: shimmer 1.3s infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.hero-poster { background:
+  radial-gradient(ellipse 60% 45% at 78% 88%, rgba(22,101,52,.35), transparent 70%),
+  radial-gradient(ellipse 45% 35% at 88% 18%, rgba(255,255,255,.75), transparent 70%),
+  linear-gradient(180deg, transparent 55%, rgba(101,163,90,.45)); }
+@media (max-width: 640px) {
+  .input, select.input, textarea.input { font-size: 16px; } /* stops iOS focus zoom */
+  .btn { min-height: 46px; }
+  .card { border-radius: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .skeleton, .spinner { animation-duration: 2s; } }
+
+.kpi-value { font-size: clamp(19px, 5.4vw, 28px); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }

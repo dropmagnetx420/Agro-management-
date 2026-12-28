@@ -10,7 +10,7 @@ export function getSupabase(): Promise<any> {
   if (!supabaseConfigured) return Promise.resolve(null)
   if (!clientPromise) {
     clientPromise = import('@supabase/supabase-js').then(({ createClient }) =>
-      createClient(SUPABASE_URL, SUPABASE_ANON))
+      createClient(SUPABASE_URL, SUPABASE_ANON, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }))
   }
   return clientPromise
 }

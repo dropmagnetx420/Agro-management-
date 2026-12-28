@@ -39,7 +39,7 @@ export function Kpi({ icon, label, value, format, tone = 'brand', sub }: {
           <Icon name={icon} size={19} />
         </span>
       </div>
-      <p className="text-2xl sm:text-[28px] font-bold mt-1 leading-tight"><CountUp value={value} format={format} /></p>
+      <p className="kpi-value font-bold mt-1 leading-tight"><CountUp value={value} format={format} /></p>
       {sub && <p className={`text-xs mt-1 ${tone === 'soft' ? 'text-stone-400' : 'text-white/70'}`}>{sub}</p>}
     </div>
   )
@@ -55,7 +55,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
           <h2 className="font-bold text-lg text-stone-900">{title}</h2>
           <button className="icon-btn" aria-label={t(lang, 'close')} onClick={onClose}><Icon name="x" /></button>
         </div>
-        <div className="p-5">{children}</div>
+        <div className="p-5" style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>{children}</div>
       </div>
     </div>
   )

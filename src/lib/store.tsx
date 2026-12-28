@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { MODULES } from './entities'
 import type { Lang } from './i18n'
 import { getSupabase, isAdminEmail, supabaseConfigured } from './supabase'
+import { isOAuthReturn, OAUTH_PENDING_KEY } from './googleAuth'
 import { uid, type Rec } from './util'
 
 export type Role = 'guest' | 'investor' | 'admin'
@@ -113,7 +114,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!sb) return
       const { data: stats } = await sb.rpc('public_farm_stats')
       if (stats && typeof stats === 'object') setPublicStats(stats as Record<string, number>)
-      const applyUser = async (user: any) => {
+      const oauthReturn = isOAuthReturn()
+      // Hash-token return (#access_token=...): hand tokens to Supabase, then
+      // clean the URL so hash routing (#/dashboard) works again.
+      if (location.hash.includes('access_token=')) {
+        const params = new URLSearchParams(location.hash.slice(1))
+        const access = params.get('access_token'); const refresh = params.get('refresh_token')
+        if (access && refresh) { try { await sb.auth.setSession({ access_token: access, refresh_token: refresh }) } catch { /* fall through to getSession */ } }
+        history.replaceState(null, '', location.pathname + location.search)
+      }
+      const applyUser = async (user: any, redirect = false) => {
         if (!user?.email) return
         const admin = isAdminEmail(user.email)
         let approved = admin
@@ -121,14 +131,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const { data: row } = await sb.from('approved_investors').select('email').eq('email', user.email.toLowerCase()).maybeSingle()
           approved = Boolean(row)
         }
-        const sess: Session = { role: admin ? 'admin' : 'investor', name: user.user_metadata?.full_name || user.email.split('@')[0], email: user.email, via: 'supabase', approved }
+        const sess: Session = { role: admin ? 'admin' : 'investor', name: user.user_metadata?.full_name || user.user_metadata?.name || user.email.split('@')[0], email: user.email, via: 'supabase', approved }
         setSession(sess); localStorage.setItem(LS.session, JSON.stringify(sess))
-        if (user.user_metadata?.avatar_url) setPhotos((p) => (p[user.email] ? p : { ...p, [user.email]: user.user_metadata.avatar_url }))
+        const avatar = user.user_metadata?.avatar_url || user.user_metadata?.picture
+        if (avatar) setPhotos((p) => (p[user.email] ? p : { ...p, [user.email]: avatar }))
+        if (redirect) {
+          sessionStorage.removeItem(OAUTH_PENDING_KEY)
+          const target = admin ? '#/dashboard' : '#/investor'
+          if (location.hash !== target) location.hash = target
+        }
         await syncLoad(sb, sess)
       }
       const { data: { session: s } } = await sb.auth.getSession()
-      if (s?.user) await applyUser(s.user)
-      const { data: sub } = sb.auth.onAuthStateChange((_e: string, s2: any) => { if (s2?.user) void applyUser(s2.user) })
+      if (s?.user) await applyUser(s.user, oauthReturn)
+      const { data: sub } = sb.auth.onAuthStateChange((event: string, s2: any) => {
+        if (event === 'SIGNED_OUT') {
+          setSession((prev) => (prev?.via === 'supabase' ? null : prev))
+          return
+        }
+        if (s2?.user) void applyUser(s2.user, oauthReturn || event === 'SIGNED_IN')
+      })
       unsub = () => sub.subscription.unsubscribe()
     }).catch(() => {})
     return () => unsub?.()

@@ -24,7 +24,7 @@ const bn = {
   adminEntry: 'অ্যাডমিন প্রবেশ', setPin: 'নতুন PIN সেট করুন (৪-৮ সংখ্যা)', enterPin: 'PIN দিন',
   pinHint: 'প্রথমবার নিজের PIN তৈরি করুন। পরে এই PIN দিয়েই অ্যাডমিন প্যানেল খুলবে।',
   wrongPin: 'ভুল PIN', pinLocked: 'অনেকবার ভুল হয়েছে — কিছুক্ষণ পরে চেষ্টা করুন', pinTooShort: 'PIN কমপক্ষে ৪ সংখ্যার হতে হবে',
-  investorLogin: 'বিনিয়োগকারী লগইন', googleLogin: 'Google দিয়ে লগইন', email: 'ইমেইল', password: 'পাসওয়ার্ড',
+  investorLogin: 'বিনিয়োগকারী লগইন', googleLogin: 'Google দিয়ে লগইন করুন', email: 'ইমেইল', password: 'পাসওয়ার্ড',
   emailLogin: 'ইমেইল দিয়ে লগইন', phoneLogin: 'মোবাইলে OTP পাঠান', otp: 'OTP কোড', verify: 'যাচাই করুন',
   localInvestorHint: 'Supabase সংযুক্ত হলে Google/ইমেইল/মোবাইল লগইন চালু হবে। এখন নাম-ইমেইল দিয়ে প্যানেল দেখুন।',
   yourName: 'আপনার নাম', continueBtn: 'এগিয়ে যান', notApproved: 'আপনার অ্যাকাউন্ট এখনো অনুমোদিত নয়। অ্যাডমিন অনুমোদন দিলে খামারের হিসাব দেখতে পারবেন।',
@@ -47,6 +47,10 @@ const bn = {
   thisMonthProfit: 'এই মাসের লাভ', milkLiters: 'দুধ (লিটার)', eggs: 'ডিম (টি)', mortality: 'মৃত্যু',
   viewPanel: 'প্যানেল দেখুন', joinInvestor: 'বিনিয়োগকারী হিসেবে যোগ দিন', heroCta: 'খামার দেখুন',
   statNote: 'সংখ্যাগুলো খামারের আসল রেকর্ড থেকে সরাসরি আসে',
+  orDivider: 'অথবা', signingIn: 'Google-এ নিয়ে যাচ্ছি…',
+  googlePending: 'Google লগইন প্রস্তুত আছে — Supabase সংযুক্ত হলেই এক ট্যাপে চালু হবে। এখন নাম-ইমেইল বা অ্যাডমিন PIN দিয়ে ঢুকুন।',
+  googleSecure: 'নিরাপদ লগইন — পাসওয়ার্ড মনে রাখতে হবে না', load3d: '3D খামার দেখুন',
+  modulesSub: 'সব হিসাব এক জায়গায়',
 } as const
 
 export type TKey = keyof typeof bn
@@ -75,7 +79,7 @@ const en: Record<TKey, string> = {
   adminEntry: 'Admin Entry', setPin: 'Set a new PIN (4-8 digits)', enterPin: 'Enter PIN',
   pinHint: 'Create your PIN the first time. Use it later to open the admin panel.',
   wrongPin: 'Wrong PIN', pinLocked: 'Too many wrong tries — try again later', pinTooShort: 'PIN must be at least 4 digits',
-  investorLogin: 'Investor Login', googleLogin: 'Login with Google', email: 'Email', password: 'Password',
+  investorLogin: 'Investor Login', googleLogin: 'Continue with Google', email: 'Email', password: 'Password',
   emailLogin: 'Login with Email', phoneLogin: 'Send OTP to mobile', otp: 'OTP code', verify: 'Verify',
   localInvestorHint: 'Google/email/mobile login activates once Supabase is connected. For now, enter name and email to view the panel.',
   yourName: 'Your name', continueBtn: 'Continue', notApproved: 'Your account is not approved yet. Once the admin approves, you can see farm accounts.',
@@ -98,6 +102,10 @@ const en: Record<TKey, string> = {
   thisMonthProfit: "This Month's Profit", milkLiters: 'Milk (liters)', eggs: 'Eggs (pcs)', mortality: 'Mortality',
   viewPanel: 'View Panel', joinInvestor: 'Join as Investor', heroCta: 'See the Farm',
   statNote: 'Numbers come directly from real farm records',
+  orDivider: 'or', signingIn: 'Taking you to Google…',
+  googlePending: 'Google login is ready — it switches on with one tap once Supabase is connected. For now, use name + email or the admin PIN.',
+  googleSecure: 'Secure sign-in — no password to remember', load3d: 'View 3D farm',
+  modulesSub: 'Every record in one place',
 }
 
 export const dict: Record<Lang, Record<TKey, string>> = { bn, en }

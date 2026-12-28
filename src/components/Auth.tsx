@@ -4,6 +4,7 @@ import { useStore } from '../lib/store'
 import { getSupabase, supabaseConfigured } from '../lib/supabase'
 import { hashPin } from '../lib/util'
 import Icon from './Icon'
+import GoogleButton from './GoogleButton'
 import { PageHead } from './ui'
 
 const PIN_KEY = 'ba2_pin', FAIL_KEY = 'ba2_pin_fail'
@@ -41,11 +42,16 @@ export function AdminEntry() {
   return (
     <div className="max-w-md mx-auto">
       <PageHead title={t(lang, 'adminEntry')} />
-      <form onSubmit={submit} className="card p-6 rise">
+      <form onSubmit={submit} className="card p-5 sm:p-7 rise">
         <div className="w-16 h-16 mx-auto rounded-full bg-gradient-to-br from-orange-500 to-orange-800 text-white grid place-items-center">
           <Icon name="settings" size={30} />
         </div>
         <p className="text-sm text-stone-500 text-center mt-4">{t(lang, 'pinHint')}</p>
+        <div className="mt-5"><GoogleButton /></div>
+        <p className="text-xs text-stone-400 text-center mt-2.5">{t(lang, 'googleSecure')}</p>
+        <div className="flex items-center gap-3 my-5" aria-hidden="true">
+          <span className="flex-1 h-px bg-[#EDE4D8]" /><span className="text-xs font-bold text-stone-400">{t(lang, 'orDivider')}</span><span className="flex-1 h-px bg-[#EDE4D8]" />
+        </div>
         <label className="label mt-5" htmlFor="pin">{hasPin ? t(lang, 'enterPin') : t(lang, 'setPin')}</label>
         <input id="pin" className="input text-center text-2xl tracking-[.4em] font-bold" type="password" inputMode="numeric"
           autoComplete="current-password" maxLength={8} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} />
@@ -68,11 +74,6 @@ export function Login() {
     setBusy(true); setError('')
     try { await fn() } catch (err: any) { setError(err?.message || t(lang, 'error')) } finally { setBusy(false) }
   }
-  const google = () => run(async () => {
-    const sb = await getSupabase()
-    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } })
-    if (error) throw error
-  })
   const emailLogin = (e: FormEvent) => {
     e.preventDefault()
     if (!supabaseConfigured) {
@@ -104,16 +105,16 @@ export function Login() {
   return (
     <div className="max-w-md mx-auto">
       <PageHead title={t(lang, 'investorLogin')} />
-      <div className="card p-6 rise">
+      <div className="card p-5 sm:p-7 rise">
         <div className="w-16 h-16 mx-auto rounded-full bg-stone-900 text-orange-300 grid place-items-center">
           <Icon name="users" size={30} />
         </div>
-        {!supabaseConfigured && <p className="text-sm text-stone-500 text-center mt-4">{t(lang, 'localInvestorHint')}</p>}
-        {supabaseConfigured && (
-          <button className="btn btn-ghost w-full mt-5 !min-h-12" onClick={google} disabled={busy}>
-            <span className="font-bold text-lg leading-none">G</span>{t(lang, 'googleLogin')}
-          </button>
-        )}
+        <div className="mt-5"><GoogleButton onNotice={setError} /></div>
+        <p className="text-xs text-stone-400 text-center mt-2.5">{t(lang, 'googleSecure')}</p>
+        <div className="flex items-center gap-3 my-5" aria-hidden="true">
+          <span className="flex-1 h-px bg-[#EDE4D8]" /><span className="text-xs font-bold text-stone-400">{t(lang, 'orDivider')}</span><span className="flex-1 h-px bg-[#EDE4D8]" />
+        </div>
+        {!supabaseConfigured && <p className="text-sm text-stone-500 text-center">{t(lang, 'localInvestorHint')}</p>}
         <form onSubmit={emailLogin} className="mt-4 space-y-3">
           <div><label className="label" htmlFor="name">{t(lang, 'yourName')}</label>
             <input id="name" className="input" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} /></div>
@@ -142,7 +143,7 @@ export function Login() {
             )}
           </div>
         )}
-        {error && <p className="text-sm font-semibold text-red-600 mt-4 text-center" role="alert">{error}</p>}
+        {error && <p className="text-sm font-medium text-amber-900 bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 mt-4 text-center" role="alert">{error}</p>}
       </div>
     </div>
   )

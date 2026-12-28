@@ -29,7 +29,7 @@ admin & investor panels, full farm accounting. Vite + React + TypeScript + Tailw
 - **Bangla + English** — full i18n, ৳ formatting, Bangla numerals in BN mode.
 - **Production mode** — no demo/seed data; clean start with first-run setup checklist.
   Works offline on-device (localStorage) until Supabase env vars are set.
-- **Fast & mobile-first** — route code-splitting, deferred Three.js, bottom nav,
+- **Fast & mobile-first** — Preact compat (~37 kB gzip initial JS+CSS), route code-splitting, idle-deferred Three.js (tap-to-load on slow networks), async fonts, versioned service-worker cache (network-first pages, never stale), skeleton loading, bottom nav,
   command-palette search (⌘K / search icon), accessible labels/focus/contrast.
 
 ## Run locally
@@ -47,8 +47,25 @@ bun run preview    # preview the build
 2. Run the files in `supabase/` **in order**: `01_schema.sql` → `02_rls.sql` →
    `03_public_stats.sql` → `04_avatar.sql`.
    In `01_schema.sql`, first replace `owner@gmail.com` with the real admin Gmail.
-3. **Authentication → Providers**: enable Google, Email, and Phone (SMS provider needed for OTP).
-   Add your site URL under **Authentication → URL Configuration**.
+3. **Direct Google login (one tap)** — the app already has the official
+   "Google দিয়ে লগইন করুন / Continue with Google" button (login page top,
+   admin `#/fijir` page, and home hero). To switch it on live:
+   - **Google Cloud Console** → APIs & Services → Credentials → Create
+     **OAuth client ID** (Web application). Authorized redirect URI:
+     `https://YOUR-PROJECT-REF.supabase.co/auth/v1/callback`
+     Copy the **Client ID** and **Client secret**.
+   - **Supabase Dashboard → Authentication → Providers → Google**: enable it
+     and paste that Client ID + secret.
+   - **Supabase → Authentication → URL Configuration**:
+     - Site URL: `https://dropmagnetx420.github.io/Agro-management-/`
+     - Redirect URLs (add all):
+       - `https://dropmagnetx420.github.io/Agro-management-/`
+       - `https://YOUR-VERCEL-APP.vercel.app/` (after Vercel deploy)
+       - `http://localhost:5173/` (local dev)
+   - Set the env vars in step 4 and redeploy. After Google sign-in the app
+     lands the admin Gmail (in `VITE_ADMIN_EMAILS`) on the dashboard and
+     everyone else on the investor panel (approved-investor gate still applies).
+   - Also enable Email, and Phone if you want OTP (SMS provider needed).
 4. Copy `.env.example` to `.env` (local) and set the same variables in Vercel:
    - `VITE_SUPABASE_URL` — Project Settings → API → Project URL
    - `VITE_SUPABASE_ANON_KEY` — anon public key (never the service-role key)

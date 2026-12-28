@@ -6,6 +6,7 @@ import { useStore } from '../lib/store'
 import { fmtMoney, fmtNum } from '../lib/util'
 import Icon from './Icon'
 import { CountUp } from './Charts'
+import GoogleButton from './GoogleButton'
 
 const Farm3D = lazy(() => import('./Farm3D'))
 
@@ -33,36 +34,50 @@ export default function Home() {
   const alertList = alerts(data)
   const heroRef = useRef<HTMLDivElement>(null)
   const [show3d, setShow3d] = useState(false)
+  const [slowNet, setSlowNet] = useState(false)
   useEffect(() => {
-    const el = heroRef.current; if (!el) return
-    const slow = (navigator as any).connection?.effectiveType?.includes('2g')
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setShow3d(true); io.disconnect() } }, { rootMargin: '120px' })
-    io.observe(el)
-    const timer = window.setTimeout(() => setShow3d(true), slow ? 2500 : 900)
-    return () => { io.disconnect(); window.clearTimeout(timer) }
+    // Super-fast first paint: static hero renders instantly; the heavy
+    // Three.js chunk loads only when the browser is idle (or on tap on
+    // slow / data-saver connections).
+    const conn = (navigator as any).connection
+    const slow = Boolean(conn?.saveData) || /2g/.test(conn?.effectiveType || '')
+    setSlowNet(slow)
+    if (slow) return
+    let idle = 0
+    const load = () => setShow3d(true)
+    if ('requestIdleCallback' in window) idle = (window as any).requestIdleCallback(load, { timeout: 2200 })
+    const timer = window.setTimeout(load, 1800)
+    return () => { window.clearTimeout(timer); if (idle) (window as any).cancelIdleCallback?.(idle) }
   }, [])
 
   return (
     <div>
       <section ref={heroRef} className="relative overflow-hidden rounded-[28px] shadow-xl shadow-orange-900/10 rise"
         style={{ background: 'linear-gradient(180deg,#BEE3F8 0%,#D9F2E2 55%,#A7D8A8 100%)' }}>
-        <div className="relative h-[340px] sm:h-[430px]">
+        <div className="relative h-[380px] xs:h-[400px] sm:h-[440px]">
           {show3d ? (
             <Suspense fallback={<div className="absolute inset-0 grid place-items-center text-orange-900 font-bold">{t(lang, 'loading')}</div>}>
               <Farm3D farmName={farmName} />
             </Suspense>
           ) : (
-            <div className="absolute inset-0 grid place-items-center">
-              <span className="text-orange-800" style={{ animation: 'floaty 2.5s ease-in-out infinite' }}><Icon name="leaf" size={54} /></span>
+            <div className="absolute inset-0 hero-poster" aria-hidden="true">
+              <span className="absolute right-[8%] bottom-[16%] text-emerald-900/25" style={{ animation: 'floaty 3s ease-in-out infinite' }}><Icon name="leaf" size={72} /></span>
+              {slowNet && (
+                <button onClick={() => setShow3d(true)}
+                  className="absolute right-4 bottom-4 btn glass text-stone-800 !min-h-11 pointer-events-auto">
+                  <Icon name="sun" size={17} />{t(lang, 'load3d')}
+                </button>
+              )}
             </div>
           )}
           <div className="absolute top-0 left-0 p-5 sm:p-8 max-w-md pointer-events-none">
             <p className="chip bg-white/85 text-orange-800 shadow-sm"><Icon name="sun" size={14} />{t(lang, 'liveStats')}</p>
-            <h1 className="font-[Fraunces,Hind_Siliguri,serif] text-4xl sm:text-6xl font-bold text-stone-900 leading-[1.05] mt-3 drop-shadow-sm">{farmName}</h1>
+            <h1 className="display-font text-[34px] leading-[1.08] sm:text-6xl font-bold text-stone-900 mt-3 drop-shadow-sm">{farmName}</h1>
             <p className="text-stone-700 font-medium mt-2 text-[15px] sm:text-base">{t(lang, 'tagline')}</p>
-            <div className="flex gap-2 mt-5 pointer-events-auto">
+            <div className="flex flex-wrap gap-2 mt-5 pointer-events-auto max-w-[320px] sm:max-w-none">
               <a href={session ? '#/dashboard' : '#/login'} className="btn btn-brand">{session ? t(lang, 'viewPanel') : t(lang, 'joinInvestor')}</a>
               <a href="#/m/cattle" className="btn glass text-stone-800">{t(lang, 'heroCta')}</a>
+              {!session && <div className="w-full sm:w-auto"><GoogleButton compact /></div>}
             </div>
           </div>
         </div>
@@ -111,7 +126,8 @@ export default function Home() {
       )}
 
       <section className="mt-8">
-        <h2 className="text-xl sm:text-2xl font-bold text-stone-900 mb-3">{t(lang, 'modules')}</h2>
+        <h2 className="text-xl sm:text-2xl font-bold text-stone-900">{t(lang, 'modules')}</h2>
+        <p className="text-sm text-stone-400 font-medium mb-3 mt-0.5">{t(lang, 'modulesSub')}</p>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">
           {MODULES.map((m) => (
             <a key={m.key} href={`#/m/${m.key}`} className="card p-4 flex items-center gap-3 hover:-translate-y-0.5 hover:shadow-lg transition-all">

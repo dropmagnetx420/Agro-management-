@@ -130,7 +130,7 @@ export default function App() {
   return (
     <div className="min-h-dvh flex flex-col">
       <header className="sticky top-0 z-40 glass shadow-[0_1px_0_#EDE4D8]">
-        <div className="max-w-7xl mx-auto px-3 sm:px-5 h-16 flex items-center gap-2 sm:gap-3">
+        <div className="max-w-7xl mx-auto px-2.5 sm:px-5 h-16 flex items-center gap-1.5 sm:gap-3">
           <a href="#/" className="flex items-center gap-2.5 min-w-0 mr-auto" aria-label={farmName}>
             <span className="w-10 h-10 rounded-2xl bg-gradient-to-br from-orange-500 to-orange-800 text-white grid place-items-center shadow-lg shadow-orange-600/25 shrink-0">
               <Icon name="leaf" size={21} />
@@ -163,7 +163,7 @@ export default function App() {
               </a>
             </>
           ) : (
-            <a href="#/login" className="btn btn-brand !min-h-10 !py-1.5 shrink-0">{t(lang, 'login')}</a>
+            <a href="#/login" className="btn btn-brand !min-h-11 !py-1.5 !px-3.5 sm:!px-5 shrink-0">{t(lang, 'login')}</a>
           )}
         </div>
       </header>
@@ -195,7 +195,7 @@ export default function App() {
           </nav>
         </aside>
         <main className="flex-1 min-w-0 pb-24 lg:pb-6">
-          <Suspense fallback={<div className="card p-10 text-center font-bold text-orange-800">{t(lang, 'loading')}</div>}>
+          <Suspense fallback={<div aria-busy="true" aria-label={t(lang, 'loading')}><div className="skeleton h-9 w-56 mb-4" /><div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[0,1,2,3].map((i) => <div key={i} className="skeleton h-28" />)}</div><div className="skeleton h-64 mt-3" /></div>}>
             {page}
           </Suspense>
         </main>
@@ -241,7 +241,7 @@ export default function App() {
             { route: session ? '/profile' : '/login', label: t(lang, 'profile'), icon: 'worker' },
           ].map((n) => (
             <a key={n.route + n.label} href={`#${n.route}`}
-              className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-bold transition-colors ${isActive(n.route) ? 'text-orange-700' : 'text-stone-500'}`}>
+              className={`flex flex-col items-center gap-0.5 py-2 px-0.5 text-[11px] font-bold truncate transition-colors ${isActive(n.route) ? 'text-orange-700' : 'text-stone-500'}`}>
               <span className={`px-3.5 py-1 rounded-full ${isActive(n.route) ? 'bg-orange-100' : ''}`}><Icon name={n.icon} size={20} /></span>
               {n.label}
             </a>
