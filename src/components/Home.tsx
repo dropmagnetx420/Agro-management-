@@ -6,12 +6,11 @@ import { useStore } from '../lib/store'
 import { fmtMoney, fmtNum } from '../lib/util'
 import Icon from './Icon'
 import { CountUp } from './Charts'
-import GoogleButton from './GoogleButton'
 
 const Farm3D = lazy(() => import('./Farm3D'))
 
 export default function Home() {
-  const { lang, data, settings, session, publicStats } = useStore()
+  const { lang, data, settings, publicStats } = useStore()
   const farmName = settings.farmName || t(lang, 'farmName')
   const stock = livestock(data); const today = todayProduction(data); const all = totals(data)
   const ps = publicStats
@@ -74,10 +73,8 @@ export default function Home() {
             <p className="chip bg-white/85 text-orange-800 shadow-sm"><Icon name="sun" size={14} />{t(lang, 'liveStats')}</p>
             <h1 className="display-font text-[34px] leading-[1.08] sm:text-6xl font-bold text-stone-900 mt-3 drop-shadow-sm">{farmName}</h1>
             <p className="text-stone-700 font-medium mt-2 text-[15px] sm:text-base">{t(lang, 'tagline')}</p>
-            <div className="flex flex-wrap gap-2 mt-5 pointer-events-auto max-w-[320px] sm:max-w-none">
-              <a href={session ? '#/dashboard' : '#/login'} className="btn btn-brand">{session ? t(lang, 'viewPanel') : t(lang, 'joinInvestor')}</a>
-              <a href="#/m/cattle" className="btn glass text-stone-800">{t(lang, 'heroCta')}</a>
-              {!session && <div className="w-full sm:w-auto"><GoogleButton compact /></div>}
+            <div className="flex mt-5 pointer-events-auto">
+              <a href="#/m/cattle" className="btn btn-brand shadow-lg shadow-orange-900/25">{t(lang, 'heroCta')}</a>
             </div>
           </div>
         </div>
