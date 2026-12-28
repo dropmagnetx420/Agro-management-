@@ -1,276 +1,233 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { AppState, AuthUser, Lang, Rec, Role, Settings } from './types'
-import { ENTITY_KEYS } from './entityMeta'
-import { todayISO } from './format'
-import { supabaseConfigured } from './config'
-import { ensureEnLoaded } from './i18n'
-import { isLocalAdminUnlocked, lockLocalAdmin } from './localAdmin'
-import { isSafeAvatarUrl, loadAvatar, saveAvatarLocal } from './avatar'
+import { MODULES } from './entities'
+import type { Lang } from './i18n'
+import { getSupabase, isAdminEmail, supabaseConfigured } from './supabase'
+import { uid, type Rec } from './util'
 
-/* Production storage: starts completely empty — no sample data.
-   Fake figures must never appear in a live investor app. */
-const KEY = 'biswas-agro-production-v2'
-/* v3 session: only a public-view flag is persisted. Admin/investor roles
-   now come from Supabase Auth (allowlist/profiles) or the local PIN —
-   the old self-selected role session is intentionally ignored. */
-const SESSION_KEY = 'biswas-agro-session-v3'
+export type Role = 'guest' | 'investor' | 'admin'
+export interface Session { role: Exclude<Role, 'guest'>; name: string; email: string; via: 'pin' | 'local' | 'supabase'; approved: boolean }
+export interface Settings { farmName: string; ownerName: string; phone: string; address: string; profitShare: number; setupDone: boolean }
+export interface Activity { id: string; at: number; bn: string; en: string }
+export type DataMap = Record<string, Rec[]>
 
-const DEFAULT_SETTINGS: Settings = {
-  farmName: 'বিশ্বাস এগ্রো', owner: 'ফয়সাল', phone: '', email: '',
-  address: 'রাজশাহী, বাংলাদেশ',
-  about: 'খামার থেকে আপনার ঘরে — তাজা ও অর্গানিক খাবার, সরাসরি আমাদের খামার থেকে।',
-  established: '', website: 'https://bishwasagro.com', photo: '',
-  currency: 'BDT', lang: 'bn', bnNumerals: true,
+const LS = { data: 'ba2_data', settings: 'ba2_settings', session: 'ba2_session', lang: 'ba2_lang', activity: 'ba2_activity', photos: 'ba2_photos' }
+const emptyData = (): DataMap => Object.fromEntries(MODULES.map((m) => [m.key, []]))
+const defaultSettings: Settings = { farmName: '', ownerName: '', phone: '', address: '', profitShare: 60, setupDone: false }
+const SETTINGS_ID = '00000000-0000-4000-8000-000000000001'
+
+function load<T>(key: string, fallback: T): T {
+  try { const raw = localStorage.getItem(key); return raw ? { ...fallback, ...JSON.parse(raw) } : fallback } catch { return fallback }
 }
-
-function emptyState(): AppState {
-  const data: AppState['data'] = {}
-  for (const k of ENTITY_KEYS) data[k] = []
-  return { data, settings: { ...DEFAULT_SETTINGS } }
+function sanitizeRec(raw: unknown): Rec | null {
+  if (!raw || typeof raw !== 'object') return null
+  const out: Record<string, string | number> = {}
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof v === 'string') out[k] = v.slice(0, 2000)
+    else if (typeof v === 'number' && Number.isFinite(v)) out[k] = v
+  }
+  if (typeof out.id !== 'string' || !out.id) out.id = uid()
+  out.createdAt = typeof out.createdAt === 'number' ? out.createdAt : Date.now()
+  out.updatedAt = typeof out.updatedAt === 'number' ? out.updatedAt : Date.now()
+  return out as Rec
 }
-
-function load(): AppState {
-  try {
-    const raw = localStorage.getItem(KEY)
-    if (raw) {
-      const parsed = JSON.parse(raw) as AppState
-      if (parsed && parsed.data && parsed.settings) {
-        for (const k of ENTITY_KEYS) parsed.data[k] ||= []
-        parsed.settings = { ...DEFAULT_SETTINGS, ...parsed.settings }
-        return parsed
-      }
-    }
-  } catch { /* fall through to empty production state */ }
-  return emptyState()
+export function validateBackup(raw: unknown): { data: DataMap; settings?: Partial<Settings> } | null {
+  if (!raw || typeof raw !== 'object') return null
+  const obj = raw as Record<string, unknown>
+  const src = (obj.data && typeof obj.data === 'object' ? obj.data : obj) as Record<string, unknown>
+  const data = emptyData(); let total = 0; let seen = false
+  for (const m of MODULES) {
+    const arr = src[m.key]
+    if (arr === undefined) continue
+    if (!Array.isArray(arr)) return null
+    seen = true
+    for (const item of arr.slice(0, 5000)) { const r = sanitizeRec(item); if (r) { data[m.key].push(r); total++ } }
+    if (total > 20000) return null
+  }
+  if (!seen) return null
+  const settings = obj.settings && typeof obj.settings === 'object' ? (obj.settings as Partial<Settings>) : undefined
+  return { data, settings }
 }
 
 interface Store {
-  state: AppState
-  lang: Lang
-  role: Role | null
-  canEdit: boolean
-  user: AuthUser | null
-  authReady: boolean
-  /* True only for a real session: Supabase user, resolved
-     admin/investor role, or local admin PIN. Public view is not login. */
-  isLoggedIn: boolean
-  /* Logged-in user's OWN picture (not the farm profile photo). */
-  myAvatar: string
-  setMyAvatar: (url: string | null) => void
-  investorId: string
-  enterPublic: () => void
-  enterLocalAdmin: () => void
-  logout: () => Promise<void>
-  setInvestorId: (id: string) => void
-  setLang: (l: Lang) => void
-  updateSettings: (patch: Partial<Settings>) => void
-  add: (entity: string, rec: Rec) => void
-  update: (entity: string, rec: Rec) => void
-  remove: (entity: string, id: string) => void
-  replaceAll: (next: AppState) => void
-  pullRemote: () => Promise<number>
-  eraseAll: () => void
-  supabaseConfigured: boolean
+  lang: Lang; setLang: (l: Lang) => void
+  data: DataMap; settings: Settings; session: Session | null; role: Role; canEdit: boolean
+  activity: Activity[]; photo: string; setPhoto: (p: string) => void
+  publicStats: Record<string, number> | null
+  toast: string; showToast: (s: string) => void
+  login: (s: Session) => void; logout: () => void
+  addRecord: (module: string, fields: Record<string, string | number>) => boolean
+  updateRecord: (module: string, id: string, fields: Record<string, string | number>) => boolean
+  deleteRecords: (module: string, ids: string[]) => boolean
+  saveSettings: (s: Partial<Settings>) => boolean
+  importBackup: (raw: unknown) => boolean; resetAll: () => boolean
+  exportBackup: () => string
 }
-
 const Ctx = createContext<Store | null>(null)
+export const useStore = () => { const s = useContext(Ctx); if (!s) throw new Error('store'); return s }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AppState>(load)
-  const [user, setUser] = useState<AuthUser | null>(null)
-  const [authRole, setAuthRole] = useState<'admin' | 'investor' | null>(null)
-  const [authReady, setAuthReady] = useState(!supabaseConfigured)
-  const [localAdmin, setLocalAdmin] = useState<boolean>(
-    () => !supabaseConfigured && isLocalAdminUnlocked(),
-  )
-  const [publicView, setPublicView] = useState<boolean>(() => {
-    try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null')?.public === true } catch { return false }
-  })
-  const [investorId, setInvestorIdState] = useState<string>(() => {
-    try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null')?.investorId || '' } catch { return '' }
-  })
-  const [myAvatar, setMyAvatarState] = useState('')
-  const first = useRef(true)
+  const [lang, setLangState] = useState<Lang>(() => (localStorage.getItem(LS.lang) === 'en' ? 'en' : 'bn'))
+  const [data, setData] = useState<DataMap>(() => { const d = load<DataMap>(LS.data, emptyData()); for (const m of MODULES) if (!Array.isArray(d[m.key])) d[m.key] = []; return d })
+  const [settings, setSettings] = useState<Settings>(() => load(LS.settings, defaultSettings))
+  const [session, setSession] = useState<Session | null>(() => { try { return JSON.parse(localStorage.getItem(LS.session) || 'null') } catch { return null } })
+  const [activity, setActivity] = useState<Activity[]>(() => { try { return JSON.parse(localStorage.getItem(LS.activity) || '[]') } catch { return [] } })
+  const [photos, setPhotos] = useState<Record<string, string>>(() => { try { return JSON.parse(localStorage.getItem(LS.photos) || '{}') } catch { return {} } })
+  const [publicStats, setPublicStats] = useState<Record<string, number> | null>(null)
+  const [toast, setToast] = useState('')
+  const toastTimer = useRef<number>(0)
+  const role: Role = session?.role ?? 'guest'
+  const canEdit = role === 'admin'
+  const photoKey = session?.email || 'guest'
+  const photo = photos[photoKey] || ''
 
-  const role: Role | null = authRole ?? (localAdmin ? 'admin' : publicView ? 'public' : null)
-  /* Avatar identity: Supabase user id/email/phone, else local admin. */
-  const avatarIdentity = user ? (user.id || user.email || user.phone) : localAdmin ? 'local-admin' : ''
+  const showToast = useCallback((s: string) => {
+    setToast(s); window.clearTimeout(toastTimer.current)
+    toastTimer.current = window.setTimeout(() => setToast(''), 2600)
+  }, [])
+  const setLang = useCallback((l: Lang) => { setLangState(l); localStorage.setItem(LS.lang, l); document.documentElement.lang = l }, [])
+  useEffect(() => { localStorage.setItem(LS.data, JSON.stringify(data)) }, [data])
+  useEffect(() => { localStorage.setItem(LS.settings, JSON.stringify(settings)) }, [settings])
+  useEffect(() => { localStorage.setItem(LS.activity, JSON.stringify(activity.slice(0, 60))) }, [activity])
+  useEffect(() => { localStorage.setItem(LS.photos, JSON.stringify(photos)) }, [photos])
 
-  useEffect(() => {
-    setMyAvatarState(avatarIdentity ? loadAvatar(avatarIdentity) : '')
-    if (!supabaseConfigured || !user) return
-    let alive = true
-    void import('./supabase')
-      .then((m) => m.fetchAvatarUrl(user.id))
-      .then((remote) => {
-        if (alive && remote && isSafeAvatarUrl(remote)) {
-          setMyAvatarState(remote)
-          saveAvatarLocal(avatarIdentity, remote)
-        }
-      })
-      .catch(() => undefined)
-    return () => { alive = false }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [avatarIdentity])
+  const log = useCallback((bn: string, en: string) =>
+    setActivity((a) => [{ id: uid(), at: Date.now(), bn, en }, ...a].slice(0, 60)), [])
 
-  const setMyAvatar = useCallback((url: string | null) => {
-    if (!avatarIdentity) return
-    const safe = url && isSafeAvatarUrl(url) ? url : null
-    setMyAvatarState(safe || '')
-    saveAvatarLocal(avatarIdentity, safe)
-    if (supabaseConfigured && user) {
-      void import('./supabase').then((m) => m.saveAvatarUrl(user.id, safe)).catch(() => undefined)
+  // --- Supabase: session restore, approved gate, data load, public stats ---
+  const syncLoad = useCallback(async (sb: any, sess: Session) => {
+    if (!sess.approved && sess.role !== 'admin') return
+    const { data: rows, error } = await sb.from('farm_records').select('id,module,data').limit(20000)
+    if (error || !rows) return
+    const next = emptyData()
+    for (const row of rows) {
+      if (row.module === '_settings') { setSettings((s) => ({ ...s, ...(row.data as Partial<Settings>) })); continue }
+      const r = sanitizeRec(row.data); if (r && next[row.module]) next[row.module].push(r)
     }
-  }, [avatarIdentity, user])
+    setData(next)
+  }, [])
 
-  useEffect(() => {
-    if (first.current) { first.current = false }
-    try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* storage full */ }
-  }, [state])
-
-  const [, setEnTick] = useState(0)
-  useEffect(() => {
-    document.documentElement.lang = state.settings.lang
-    if (state.settings.lang === 'en') {
-      void ensureEnLoaded().then(() => setEnTick((x) => x + 1)).catch(() => undefined)
-    }
-  }, [state.settings.lang])
-
-  /* Supabase Auth: role from admin email allowlist / profiles, never self-selected. */
   useEffect(() => {
     if (!supabaseConfigured) return
-    let alive = true
-    let unsub = () => undefined as void
-    void import('./supabase').then(({ watchAuth, resolveRole }) =>
-      watchAuth(async (u) => {
-        if (!alive) return
-        setUser(u)
-        if (u) {
-          const r = await resolveRole(u).catch(() => 'investor' as const)
-          if (alive) setAuthRole(r)
-        } else {
-          setAuthRole(null)
+    let unsub: (() => void) | undefined
+    getSupabase().then(async (sb) => {
+      if (!sb) return
+      const { data: stats } = await sb.rpc('public_farm_stats')
+      if (stats && typeof stats === 'object') setPublicStats(stats as Record<string, number>)
+      const applyUser = async (user: any) => {
+        if (!user?.email) return
+        const admin = isAdminEmail(user.email)
+        let approved = admin
+        if (!admin) {
+          const { data: row } = await sb.from('approved_investors').select('email').eq('email', user.email.toLowerCase()).maybeSingle()
+          approved = Boolean(row)
         }
-        if (alive) setAuthReady(true)
-      }),
-    ).then((fn) => { unsub = fn })
-    return () => { alive = false; unsub() }
+        const sess: Session = { role: admin ? 'admin' : 'investor', name: user.user_metadata?.full_name || user.email.split('@')[0], email: user.email, via: 'supabase', approved }
+        setSession(sess); localStorage.setItem(LS.session, JSON.stringify(sess))
+        if (user.user_metadata?.avatar_url) setPhotos((p) => (p[user.email] ? p : { ...p, [user.email]: user.user_metadata.avatar_url }))
+        await syncLoad(sb, sess)
+      }
+      const { data: { session: s } } = await sb.auth.getSession()
+      if (s?.user) await applyUser(s.user)
+      const { data: sub } = sb.auth.onAuthStateChange((_e: string, s2: any) => { if (s2?.user) void applyUser(s2.user) })
+      unsub = () => sub.subscription.unsubscribe()
+    }).catch(() => {})
+    return () => unsub?.()
+  }, [syncLoad])
+
+  const remoteUpsert = useCallback((module: string, rec: Rec) => {
+    if (!supabaseConfigured || session?.via !== 'supabase') return
+    getSupabase().then((sb) => sb?.from('farm_records').upsert({ id: rec.id, module, data: rec, updated_at: new Date().toISOString() })).catch(() => {})
+  }, [session])
+  const remoteDelete = useCallback((ids: string[]) => {
+    if (!supabaseConfigured || session?.via !== 'supabase') return
+    getSupabase().then((sb) => sb?.from('farm_records').delete().in('id', ids)).catch(() => {})
+  }, [session])
+
+  const login = useCallback((s: Session) => { setSession(s); localStorage.setItem(LS.session, JSON.stringify(s)) }, [])
+  const logout = useCallback(() => {
+    setSession(null); localStorage.removeItem(LS.session)
+    if (supabaseConfigured) getSupabase().then((sb) => sb?.auth.signOut()).catch(() => {})
   }, [])
 
-  /* Authenticated users get fresh remote data on login (read-only
-     for investors; RLS-approved rows only). */
-  const pulledFor = useRef<string>('')
-  useEffect(() => {
-    if (!supabaseConfigured || !user || (authRole !== 'admin' && authRole !== 'investor')) return
-    if (pulledFor.current === user.id) return
-    pulledFor.current = user.id
-    void Promise.all([import('./supabase'), import('./validate')])
-      .then(async ([{ pullAll }, { validateRemoteData }]) => {
-        const remote = validateRemoteData(await pullAll())
-        setState((s) => ({ ...s, data: remote }))
-      })
-      .catch(() => undefined)
-  }, [user, authRole])
+  const addRecord = useCallback((module: string, fields: Record<string, string | number>) => {
+    if (!canEdit) return false
+    const rec: Rec = { ...fields, id: uid(), createdAt: Date.now(), updatedAt: Date.now() }
+    setData((d) => ({ ...d, [module]: [rec, ...(d[module] || [])] }))
+    remoteUpsert(module, rec)
+    const def = MODULES.find((m) => m.key === module)
+    log(`নতুন রেকর্ড: ${def?.bn || module}`, `New record: ${def?.en || module}`)
+    return true
+  }, [canEdit, remoteUpsert, log])
 
-  /* Keep the public home snapshot fresh when the admin changes data. */
-  useEffect(() => {
-    if (!supabaseConfigured || role !== 'admin') return
-    const id = window.setTimeout(() => {
-      void Promise.all([import('./supabase'), import('./calc')])
-        .then(([{ publishPublicStats }, { publicStats }]) =>
-          publishPublicStats(publicStats(state.data, todayISO(), state.settings)))
-        .catch(() => undefined)
-    }, 2000)
-    return () => window.clearTimeout(id)
-  }, [state, role])
+  const updateRecord = useCallback((module: string, id: string, fields: Record<string, string | number>) => {
+    if (!canEdit) return false
+    let updated: Rec | null = null
+    setData((d) => ({ ...d, [module]: (d[module] || []).map((r) => { if (r.id === id) { updated = { ...r, ...fields, updatedAt: Date.now() }; return updated } return r }) }))
+    if (updated) remoteUpsert(module, updated)
+    return true
+  }, [canEdit, remoteUpsert])
 
-  const persistSession = useCallback((pub: boolean, inv: string) => {
-    try { localStorage.setItem(SESSION_KEY, JSON.stringify({ public: pub, investorId: inv })) } catch { /* noop */ }
-  }, [])
+  const deleteRecords = useCallback((module: string, ids: string[]) => {
+    if (!canEdit) return false
+    setData((d) => ({ ...d, [module]: (d[module] || []).filter((r) => !ids.includes(r.id)) }))
+    remoteDelete(ids)
+    const def = MODULES.find((m) => m.key === module)
+    log(`মুছেছেন: ${def?.bn || module} (${ids.length})`, `Deleted: ${def?.en || module} (${ids.length})`)
+    return true
+  }, [canEdit, remoteDelete, log])
 
-  const enterPublic = useCallback(() => {
-    setPublicView(true)
-    persistSession(true, investorId)
-  }, [investorId, persistSession])
+  const saveSettings = useCallback((s: Partial<Settings>) => {
+    if (!canEdit) return false
+    setSettings((prev) => {
+      const next = { ...prev, ...s }
+      if (supabaseConfigured && session?.via === 'supabase') {
+        getSupabase().then((sb) => sb?.from('farm_records').upsert({
+          id: SETTINGS_ID, module: '_settings',
+          data: { ...next, id: SETTINGS_ID, createdAt: 0, updatedAt: Date.now() },
+          updated_at: new Date().toISOString(),
+        })).catch(() => {})
+      }
+      return next
+    })
+    return true
+  }, [canEdit, session])
 
-  const enterLocalAdmin = useCallback(() => setLocalAdmin(true), [])
+  const importBackup = useCallback((raw: unknown) => {
+    if (!canEdit) return false
+    const v = validateBackup(raw); if (!v) return false
+    setData(v.data)
+    if (v.settings) setSettings((s) => ({ ...s, ...v.settings }))
+    if (supabaseConfigured && session?.via === 'supabase') {
+      getSupabase().then(async (sb) => {
+        if (!sb) return
+        const rows = MODULES.flatMap((m) => v.data[m.key].map((r) => ({ id: r.id, module: m.key, data: r, updated_at: new Date().toISOString() })))
+        for (let i = 0; i < rows.length; i += 500) await sb.from('farm_records').upsert(rows.slice(i, i + 500))
+      }).catch(() => {})
+    }
+    log('ব্যাকআপ রিস্টোর হয়েছে', 'Backup restored')
+    return true
+  }, [canEdit, session, log])
 
-  const logout = useCallback(async () => {
-    lockLocalAdmin()
-    setLocalAdmin(false)
-    setPublicView(false)
-    persistSession(false, investorId)
-    if (supabaseConfigured) await import('./supabase').then((m) => m.signOut()).catch(() => undefined)
-    setUser(null)
-    setAuthRole(null)
-  }, [investorId, persistSession])
+  const resetAll = useCallback(() => {
+    if (!canEdit) return false
+    setData(emptyData()); setActivity([])
+    if (supabaseConfigured && session?.via === 'supabase') {
+      getSupabase().then((sb) => sb?.from('farm_records').delete().neq('module', '_settings')).catch(() => {})
+    }
+    return true
+  }, [canEdit, session])
 
-  const setInvestorId = useCallback((id: string) => {
-    setInvestorIdState(id)
-    persistSession(publicView, id)
-  }, [publicView, persistSession])
+  const exportBackup = useCallback(() =>
+    JSON.stringify({ app: 'biswas-agro', version: 2, exportedAt: new Date().toISOString(), settings, data }, null, 2),
+  [settings, data])
 
-  const canEdit = role === 'admin'
-  const isLoggedIn = Boolean(user) || authRole !== null || localAdmin
+  const setPhoto = useCallback((p: string) => setPhotos((prev) => ({ ...prev, [photoKey]: p })), [photoKey])
+
   const value = useMemo<Store>(() => ({
-    state,
-    lang: state.settings.lang,
-    role,
-    canEdit,
-    user,
-    authReady,
-    isLoggedIn,
-    myAvatar,
-    setMyAvatar,
-    investorId: investorId || state.data.investors?.[0]?.id || '',
-    enterPublic,
-    enterLocalAdmin,
-    logout,
-    setInvestorId,
-    setLang: (l) => setState((s) => ({ ...s, settings: { ...s.settings, lang: l } })),
-    updateSettings: (patch) => { if (!canEdit) return; setState((s) => ({ ...s, settings: { ...s.settings, ...patch } })) },
-    add: (entity, rec) => {
-      if (!canEdit) return
-      setState((s) => ({ ...s, data: { ...s.data, [entity]: [rec, ...(s.data[entity] || [])] } })) },
-    update: (entity, rec) => {
-      if (!canEdit) return
-      setState((s) => ({
-        ...s,
-        data: { ...s.data, [entity]: (s.data[entity] || []).map((r) => (r.id === rec.id ? rec : r)) },
-      })) },
-    remove: (entity, id) => {
-      if (!canEdit) return
-      setState((s) => ({ ...s, data: { ...s.data, [entity]: (s.data[entity] || []).filter((r) => r.id !== id) } }))
-      if (supabaseConfigured) void import('./supabase').then((m) => m.deleteRemote(id)).catch(() => undefined)
-    },
-    replaceAll: (next) => {
-      if (!canEdit) return
-      for (const k of ENTITY_KEYS) next.data[k] ||= []
-      next.settings = { ...DEFAULT_SETTINGS, ...next.settings }
-      setState(next)
-    },
-    eraseAll: () => { if (!canEdit) return; setState((s) => ({ ...emptyState(), settings: s.settings })) },
-    /* Read-only sync: authenticated admin/investor may pull remote
-       records (RLS decides what they can read). Public visitors and
-       local mode cannot. This never writes to the database. */
-    pullRemote: async () => {
-      if (!supabaseConfigured || (role !== 'admin' && role !== 'investor')) return 0
-      const [{ pullAll }, { validateRemoteData }] = await Promise.all([
-        import('./supabase'), import('./validate'),
-      ])
-      const remote = validateRemoteData(await pullAll())
-      const count = Object.values(remote).reduce((n, rows) => n + rows.length, 0)
-      setState((s) => ({ ...s, data: remote }))
-      return count
-    },
-    supabaseConfigured,
-  }), [state, role, canEdit, user, authReady, isLoggedIn, myAvatar, setMyAvatar, investorId, enterPublic, enterLocalAdmin, logout, setInvestorId])
+    lang, setLang, data, settings, session, role, canEdit, activity, photo, setPhoto, publicStats,
+    toast, showToast, login, logout, addRecord, updateRecord, deleteRecords, saveSettings,
+    importBackup, resetAll, exportBackup,
+  }), [lang, setLang, data, settings, session, role, canEdit, activity, photo, setPhoto, publicStats, toast, showToast, login, logout, addRecord, updateRecord, deleteRecords, saveSettings, importBackup, resetAll, exportBackup])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
-}
-
-export function useStore(): Store {
-  const ctx = useContext(Ctx)
-  if (!ctx) throw new Error('useStore outside provider')
-  return ctx
 }

@@ -1,429 +1,271 @@
-import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
-import { StoreProvider, useStore } from './lib/store'
-import { t, type TKey } from './lib/i18n'
-import { ENTITY_META } from './lib/entityMeta'
-import { slowConnection } from './lib/config'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import Icon from './components/Icon'
-import { ToastProvider, useToast } from './components/toast'
-import ProfileButton from './components/ProfileButton'
-const SearchPalette = lazy(() => import('./components/SearchPalette'))
-import { SearchTrigger } from './components/SearchTrigger'
-import { LangSwitch } from './components/LangSwitch'
-import { farmDisplayName } from './lib/format'
-import Footer from './components/Footer'
-import { useBackLayer } from './lib/backStack'
+import { Avatar } from './components/ui'
+import { GROUP_LABEL, MODULES, moduleByKey } from './lib/entities'
+import { t } from './lib/i18n'
+import { useStore } from './lib/store'
+import { supabaseConfigured } from './lib/supabase'
 
-/* Page-level code splitting: the shell loads first, each page is its own
-   chunk fetched on navigation (or prefetched on nav hover/focus). */
-const pageLoaders = {
-  home: () => import('./components/Home'),
-  login: () => import('./components/Login'),
-  fijir: () => import('./components/Login').then((m) => ({ default: m.AdminGate })),
-  dashboard: () => import('./components/Dashboard'),
-  entity: () => import('./components/EntityPage'),
-  investor: () => import('./components/InvestorPanel'),
-  reports: () => import('./components/Reports'),
-  settings: () => import('./components/Settings'),
-  profile: () => import('./components/ProfilePage'),
-}
-const Home = lazy(pageLoaders.home)
-const Login = lazy(pageLoaders.login)
-const AdminGate = lazy(pageLoaders.fijir)
-const Dashboard = lazy(pageLoaders.dashboard)
-const EntityPage = lazy(pageLoaders.entity)
-const InvestorPanel = lazy(pageLoaders.investor)
-const Reports = lazy(pageLoaders.reports)
-const Settings = lazy(pageLoaders.settings)
-const ProfilePage = lazy(pageLoaders.profile)
+const Home = lazy(() => import('./components/Home'))
+const Dashboard = lazy(() => import('./components/Dashboard'))
+const EntityPage = lazy(() => import('./components/EntityPage'))
+const Investor = lazy(() => import('./components/Investor'))
+const Reports = lazy(() => import('./components/Reports'))
 
-const prefetched = new Set<string>()
-function prefetchPage(page: string) {
-  if (slowConnection()) return // save data on 2G/3G / data-saver
-  const key = page in pageLoaders ? page : 'entity'
-  if (prefetched.has(key)) return
-  prefetched.add(key)
-  void pageLoaders[key as keyof typeof pageLoaders]()
+function useHashRoute() {
+  const [hash, setHash] = useState(location.hash || '#/')
+  useEffect(() => {
+    const on = () => { setHash(location.hash || '#/'); window.scrollTo({ top: 0 }) }
+    window.addEventListener('hashchange', on)
+    return () => window.removeEventListener('hashchange', on)
+  }, [])
+  return hash.replace(/^#/, '') || '/'
 }
 
-function PageSkeleton() {
+function LangSwitch() {
+  const { lang, setLang } = useStore()
   return (
-    <div className="space-y-5" aria-busy="true" aria-label="Loading">
-      <div className="skeleton h-16 w-2/3 max-w-md" />
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-32" />)}
-      </div>
-      <div className="skeleton h-72" />
+    <div className="relative flex rounded-full bg-stone-900 p-1 shrink-0" role="group" aria-label="Language / ভাষা">
+      {(['bn', 'en'] as const).map((l) => (
+        <button key={l} aria-pressed={lang === l} onClick={() => setLang(l)}
+          className={`relative px-2.5 py-1 rounded-full text-[12.5px] font-bold transition-all ${lang === l ? 'bg-orange-600 text-white shadow' : 'text-stone-400 hover:text-white'}`}>
+          {l === 'bn' ? 'বাং' : 'EN'}
+        </button>
+      ))}
     </div>
   )
 }
 
-const GROUPS: { key: string; label: TKey }[] = [
-  { key: 'livestock', label: 'grpLivestock' },
-  { key: 'money', label: 'grpMoney' },
-  { key: 'investor', label: 'grpInvestor' },
-  { key: 'ops', label: 'grpOps' },
-]
-
-function LogoMark({ size = 46 }: { size?: number }) {
-  return (
-    <span className="grad-border relative grid shrink-0 place-items-center overflow-hidden rounded-2xl bg-gradient-to-br from-honey-300 via-honey-400 to-honey-600 text-brand-950 shadow-lg shadow-honey-600/40"
-      style={{ width: size, height: size }}>
-      <span className="pattern-dots absolute inset-0 opacity-40" />
-      <Icon name="sprout" size={size * 0.58} className="relative" />
-    </span>
-  )
-}
-
-/* Hash routing (works on GitHub Pages subpath and Vercel root):
-     #/       public home — farm information, no login needed
-     #/login  Google / email / phone login & signup
-     #/fijir  owner/admin entry ONLY (never linked in the public UI)
-     #/app    panel (admin edits; investor/public view-only)
-   #/admin and unknown routes go home — they never expose the panel.
-   Route obscurity is not security: Supabase Auth + RLS + the admin
-   email allowlist are the real boundary (see README). */
-type Route = 'home' | 'login' | 'fijir' | 'app' | 'profile'
-/* Panel pages live in the hash (#/app/cattle) so the phone/browser
-   Back button walks back through pages instead of leaving the app. */
-function parseRoute(): { route: Route | 'unknown'; page: string } {
-  const h = window.location.hash.replace(/^#/, '').split('?')[0].replace(/\/$/, '')
-  if (h === '' || h === '/') return { route: 'home', page: 'dashboard' }
-  if (h === '/login') return { route: 'login', page: 'dashboard' }
-  if (h === '/profile') return { route: 'profile', page: 'dashboard' }
-  if (h === '/fijir') return { route: 'fijir', page: 'dashboard' }
-  if (h === '/app') return { route: 'app', page: 'dashboard' }
-  if (h.startsWith('/app/')) return { route: 'app', page: h.slice(5) || 'dashboard' }
-  return { route: 'unknown', page: 'dashboard' }
-}
-
-function Shell() {
-  const { state, lang, role, canEdit, supabaseConfigured, authReady, isLoggedIn, enterPublic, logout } = useStore()
-  const toast = useToast()
-  const [route, setRoute] = useState<Route>(() => {
-    const r = parseRoute().route
-    return r === 'unknown' ? 'home' : r
-  })
-  const [page, setPage] = useState(() => parseRoute().page)
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [paletteOpen, setPaletteOpen] = useState(false)
-
+function SearchPalette({ onClose }: { onClose: () => void }) {
+  const { lang, data } = useStore()
+  const [q, setQ] = useState('')
+  const results = useMemo(() => {
+    const query = q.trim().toLowerCase()
+    const pages = [
+      { label: t(lang, 'home'), route: '#/', icon: 'home' },
+      { label: t(lang, 'dashboard'), route: '#/dashboard', icon: 'grid' },
+      { label: t(lang, 'investorPanel'), route: '#/investor', icon: 'users' },
+      { label: t(lang, 'reports'), route: '#/reports', icon: 'report' },
+      { label: t(lang, 'settings'), route: '#/settings', icon: 'settings' },
+      ...MODULES.map((m) => ({ label: m[lang], route: `#/m/${m.key}`, icon: m.icon })),
+    ].filter((p) => !query || p.label.toLowerCase().includes(query))
+    const records = query.length < 2 ? [] : MODULES.flatMap((m) =>
+      (data[m.key] || []).filter((r) => Object.values(r).join(' ').toLowerCase().includes(query))
+        .slice(0, 3).map((r) => ({ label: `${String(r[m.titleKey] ?? m[lang])} — ${m[lang]}`, route: `#/m/${m.key}`, icon: m.icon })))
+    return [...pages, ...records].slice(0, 14)
+  }, [q, lang, data])
   useEffect(() => {
-    const onHash = () => {
-      const { route: r, page: pg } = parseRoute()
-      if (r === 'unknown') {
-        window.history.replaceState(null, '', '#/')
-        setRoute('home')
-        toast(t(lang, 'unknownRoute'), 'alert')
-        return
-      }
-      setRoute(r)
-      if (r === 'app') setPage(pg)
-      setMenuOpen(false)
-      window.scrollTo({ top: 0 })
-    }
-    if (parseRoute().route === 'unknown') onHash()
-    window.addEventListener('hashchange', onHash)
-    return () => window.removeEventListener('hashchange', onHash)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  /* Already logged in: the login page is pointless — go to the panel. */
-  useEffect(() => {
-    if (route === 'login' && authReady && isLoggedIn) {
-      window.history.replaceState(null, '', '#/app')
-      setRoute('app')
-    }
-  }, [route, authReady, isLoggedIn])
-
-  /* Panel needs a role: public visitors continue view-only. */
-  useEffect(() => {
-    if (route === 'app' && authReady && !role) enterPublic()
-  }, [route, authReady, role, enterPublic])
-
-  useEffect(() => {
-    if (role === 'investor' && parseRoute().page === 'dashboard') {
-      window.history.replaceState(null, '', '#/app/investor')
-      setPage('investor')
-    }
-    if (!role) return
-    // Warm the most likely next pages during idle time (never blocks paint).
-    const ric = (window as unknown as {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
-    }).requestIdleCallback
-    const warm = () => { prefetchPage('dashboard'); prefetchPage('investor'); prefetchPage('entity') }
-    if (ric) ric(warm, { timeout: 2500 })
-    else window.setTimeout(warm, 1200)
-  }, [role])
-
-  const go = (p: string) => {
-    setMenuOpen(false)
-    const target = p === 'dashboard' ? '#/app' : `#/app/${p}`
-    if (window.location.hash === target) { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }) }
-    else window.location.hash = target // pushes history -> Back returns here
-  }
-  /* No back button in the header — each sub-page carries its own small
-     back button next to its title (PageHeader). Browser/phone Back
-     walks the hash history; modal layers close first (backStack). */
-  useBackLayer(menuOpen, () => setMenuOpen(false))
-
-  /* ⌘K / Ctrl+K opens the command-palette search. */
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        setPaletteOpen((o) => !o)
-      }
-    }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
-
-  /* Home-page search hands over its target module via sessionStorage. */
-  useEffect(() => {
-    if (route !== 'app') return
-    try {
-      const target = sessionStorage.getItem('biswas-agro-target-page')
-      if (target) { sessionStorage.removeItem('biswas-agro-target-page'); window.location.hash = target === 'dashboard' ? '#/app' : `#/app/${target}` }
-    } catch { /* noop */ }
-  }, [route])
-
-
-  if (route === 'home') return <Suspense fallback={<div className="min-h-dvh" />}><Home /></Suspense>
-  if (route === 'profile') return <Suspense fallback={<div className="min-h-dvh" />}><ProfilePage /></Suspense>
-  if (route === 'login') {
-    if (!authReady || isLoggedIn) {
-      return (
-        <div className="dark-panel grid min-h-dvh place-items-center px-4">
-          <p className="text-sm font-extrabold text-stone-300">{t(lang, 'loading')}</p>
-        </div>
-      )
-    }
-    return <Suspense fallback={<div className="dark-panel min-h-dvh" />}><Login /></Suspense>
-  }
-  if (route === 'fijir' && role !== 'admin') {
-    return <Suspense fallback={<div className="dark-panel min-h-dvh" />}><AdminGate /></Suspense>
-  }
-  if (!role) {
-    return (
-      <div className="grid min-h-dvh place-items-center px-4">
-        <p className="text-sm font-extrabold text-stone-500">{t(lang, 'loading')}</p>
-      </div>
-    )
-  }
-
-  const isInvestor = role !== 'admin'
-  const def = ENTITY_META.find((e) => e.key === page)
-  const pageLabel = def
-    ? (lang === 'bn' ? def.bn : def.en)
-    : page === 'investor' ? t(lang, 'investorPanel')
-    : page === 'reports' ? t(lang, 'reports')
-    : page === 'settings' ? t(lang, 'settings')
-    : t(lang, 'dashboard')
-
-  const navItem = (key: string, icon: string, label: string, badge?: number) => (
-    <button key={key} onClick={() => go(key)} aria-current={page === key ? 'page' : undefined}
-      onMouseEnter={() => prefetchPage(key)} onFocus={() => prefetchPage(key)} onTouchStart={() => prefetchPage(key)}
-      className={`nav-item ${page === key ? 'nav-item-active' : ''}`}>
-      <Icon name={icon} size={19} className="shrink-0" />
-      <span className="min-w-0 flex-1 truncate">{label}</span>
-      {badge !== undefined && badge > 0 && (
-        <span className={`tnum rounded-full px-2 py-0.5 text-[11px] font-extrabold ${page === key ? 'bg-white/20 text-white' : 'bg-white/10 text-stone-200/80'}`}>
-          {badge}
-        </span>
-      )}
-    </button>
-  )
-
-  const sidebar = (
-    <div className="relative flex h-full flex-col overflow-hidden">
-      <div className="pattern-dots pointer-events-none absolute inset-x-0 top-0 h-44 opacity-30 [mask-image:linear-gradient(180deg,black,transparent)]" />
-      <a href="#/" className="relative flex items-center gap-3 px-5 pb-5 pt-6" aria-label={t(lang, 'home')}>
-        <LogoMark />
-        <div className="min-w-0">
-          <p className="font-display truncate text-[1.15rem] font-black leading-tight text-white">{farmDisplayName(state.settings.farmName)}</p>
-          <p className="truncate text-[11px] font-semibold text-stone-300/70">{t(lang, 'appTag')}</p>
-        </div>
-      </a>
-
-      <nav className="scrollbar-thin relative flex-1 space-y-6 overflow-y-auto px-4 pb-4" aria-label="Main">
-        <div className="space-y-1">
-            <p className="px-3 pb-1.5 text-[10.5px] font-extrabold uppercase tracking-[0.18em] text-honey-300/70">{t(lang, 'overview')}</p>
-            {navItem('dashboard', 'home', t(lang, 'dashboard'))}
-            {navItem('investor', 'users', t(lang, 'investorPanel'), (state.data.investors || []).length)}
-          </div>
-        {GROUPS.map((g) => (
-          <div key={g.key}>
-            <p className="px-3 pb-1.5 text-[10.5px] font-extrabold uppercase tracking-[0.18em] text-stone-300/45">
-              {t(lang, g.label)}
-            </p>
-            <div className="space-y-1">
-              {ENTITY_META.filter((e) => e.group === g.key).map((e) =>
-                navItem(e.key, e.icon, lang === 'bn' ? e.bn : e.en, (state.data[e.key] || []).length),
-              )}
-            </div>
-          </div>
-        ))}
-        <div className="space-y-1">
-            <p className="px-3 pb-1.5 text-[10.5px] font-extrabold uppercase tracking-[0.18em] text-stone-300/45">{t(lang, 'reports')}</p>
-            {navItem('reports', 'chart', t(lang, 'reports'))}
-            {navItem('settings', 'settings', t(lang, 'settings'))}
-          </div>
-      </nav>
-
-      <div className="relative p-4">
-        <div className="glass grad-border rounded-3xl p-4">
-          <div className="flex items-center gap-2.5">
-            <span className={`h-2.5 w-2.5 rounded-full ${supabaseConfigured ? 'live-dot bg-honey-400' : 'bg-amber-400'}`} />
-            <p className="text-[13px] font-extrabold text-white">
-              {supabaseConfigured ? t(lang, 'supabaseOn') : t(lang, 'localMode')}
-            </p>
-          </div>
-          <p className="mt-1 text-xs font-medium text-stone-200/70">
-            {canEdit ? t(lang, 'adminPanel') : role === 'investor' ? t(lang, 'investorPanel') : t(lang, 'publicViewer')}
-          </p>
-          {canEdit && (
-            <span className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-honey-500/20 px-2.5 py-1 text-[11px] font-extrabold text-honey-300 ring-1 ring-honey-500/40">
-              <Icon name="shield" size={12} /> {t(lang, 'ownerAdmin')}
-            </span>
-          )}
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <a href="#/"
-              className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-white/10 px-2 text-[12.5px] font-bold text-white transition hover:bg-white/20 active:scale-95">
-              <Icon name="home" size={14} /> {t(lang, 'home')}
-            </a>
-            <button onClick={() => void logout().then(() => { window.location.hash = '#/' })}
-              className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-honey-400 px-2 text-[12.5px] font-extrabold text-brand-950 transition hover:bg-honey-300 active:scale-95">
-              <Icon name="logout" size={14} /> {t(lang, 'logout')}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-
-  const mobileTabs = isInvestor
-    ? [
-        { key: 'dashboard', icon: 'home', label: t(lang, 'dashboard') },
-        { key: 'cattle', icon: 'cow', label: lang === 'bn' ? 'গরু' : 'Cattle' },
-        { key: 'reports', icon: 'chart', label: t(lang, 'reports'), center: true },
-        { key: 'investor', icon: 'users', label: t(lang, 'portfolio') },
-        { key: 'settings', icon: 'settings', label: t(lang, 'settings') },
-      ]
-    : [
-        { key: 'dashboard', icon: 'home', label: t(lang, 'dashboard') },
-        { key: 'cattle', icon: 'cow', label: lang === 'bn' ? 'গরু' : 'Cattle' },
-        { key: 'income', icon: 'plus', label: t(lang, 'quickAdd'), center: true },
-        { key: 'expenses', icon: 'trendDown', label: t(lang, 'expense') },
-        { key: 'reports', icon: 'chart', label: t(lang, 'reports') },
-      ]
-
+  }, [onClose])
   return (
-    <div className="min-h-dvh lg:pl-[17.5rem]">
-      <aside className="no-print dark-panel fixed inset-y-0 left-0 z-40 hidden w-[17.5rem] shadow-2xl shadow-brand-950/40 lg:block">
-        {sidebar}
-      </aside>
-
-      {menuOpen && (
-        <div className="no-print fixed inset-0 z-50 lg:hidden">
-          <button className="fade-in absolute inset-0 bg-brand-950/65 backdrop-blur-sm" aria-label={t(lang, 'cancel')} onClick={() => setMenuOpen(false)} />
-          <aside className="dark-panel sheet-up absolute inset-y-0 left-0 w-[19rem] max-w-[86vw] shadow-2xl" style={{ animationName: 'fadeIn' }}>
-            <button className="icon-btn absolute right-3 top-4 z-10 !text-white hover:!bg-white/10" aria-label={t(lang, 'cancel')} onClick={() => setMenuOpen(false)}>
-              <Icon name="x" size={20} />
-            </button>
-            {sidebar}
-          </aside>
-        </div>
-      )}
-
-      <header className="no-print sticky top-0 z-30 bg-cream/90 shadow-[0_12px_32px_-20px_rgba(154,52,18,.45)] backdrop-blur-xl">
-        <div className="h-[3px] bg-gradient-to-r from-honey-400 via-brand-600 to-brand-950" aria-hidden="true" />
-        <div className="mx-auto flex min-h-16 max-w-[1440px] flex-wrap items-center gap-2 border-b py-2 lg:h-16 lg:flex-nowrap lg:py-0 border-brand-900/[.07] px-3 sm:gap-3 sm:px-6">
-          <button className="icon-btn !h-11 !w-11 shrink-0 rounded-2xl bg-white/80 shadow-sm ring-1 ring-brand-900/10 lg:hidden" aria-label={t(lang, 'menu')} onClick={() => setMenuOpen(true)}>
-            <Icon name="menu" size={22} />
-          </button>
-          {/* Mobile brand / desktop page context */}
-          <a href="#/" className="flex min-w-0 items-center gap-2.5 lg:hidden" aria-label={t(lang, 'home')}>
-            <LogoMark size={38} />
-            <span className="min-w-0">
-              <span className="font-display block max-w-[8.5rem] truncate text-[15px] font-black leading-tight text-brand-950 min-[420px]:max-w-none">{farmDisplayName(state.settings.farmName)}</span>
-              <span className="hidden truncate text-[10.5px] font-bold text-stone-500 min-[420px]:block">{t(lang, 'tagline')}</span>
-            </span>
-          </a>
-          <div className="hidden min-w-0 lg:block" aria-label="Breadcrumb">
-            <p className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.14em] text-stone-400">
-              {farmDisplayName(state.settings.farmName)}
-              <Icon name="chevronRight" size={12} className="text-brand-500" />
-              <span className="text-brand-700">{pageLabel}</span>
-            </p>
-            <p className="font-display truncate text-lg font-black leading-tight text-brand-950">{pageLabel}</p>
-          </div>
-
-          <span className="ml-auto shrink-0">
-            <SearchTrigger onOpen={() => setPaletteOpen(true)} />
-          </span>
-
-          <span className={`hidden h-8 shrink-0 items-center gap-2 rounded-full px-3 text-[11px] font-extrabold ring-1 xl:inline-flex ${supabaseConfigured ? 'bg-success/10 text-success ring-success/30' : 'bg-amber-50 text-amber-800 ring-amber-200'}`}>
-            <span className={`h-2 w-2 rounded-full ${supabaseConfigured ? 'live-dot bg-honey-500' : 'bg-amber-500'}`} />
-            {supabaseConfigured ? t(lang, 'supabaseOn') : t(lang, 'localMode')}
-          </span>
-
-          <LangSwitch />
-          <ProfileButton />
-        </div>
-      </header>
-
-      <main key={page + role} className="page-in mx-auto max-w-[1440px] px-3.5 pb-[calc(8.5rem+env(safe-area-inset-bottom))] pt-4 min-[400px]:px-4 sm:px-6 sm:pt-7 lg:pb-14">
-        <Suspense fallback={<PageSkeleton />}>
-          {page === 'dashboard' && <Dashboard go={go} />}
-          {page === 'investor' && <InvestorPanel />}
-          {page === 'reports' && <Reports />}
-          {page === 'settings' && <Settings />}
-          {def && <EntityPage key={def.key} defKey={def.key} />}
-        </Suspense>
-      </main>
-
-      {/* Footer carries its own bottom padding for the mobile nav,
-          so the dark footer runs to the page bottom with no gap. */}
-      <Footer compact />
-
-      <nav className="no-print fixed inset-x-3 bottom-3 z-40 lg:hidden" aria-label="Mobile">
-        <div className="dark-panel grad-border mx-auto grid max-w-lg rounded-[1.6rem] px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 shadow-2xl shadow-brand-950/50"
-          style={{ gridTemplateColumns: `repeat(${mobileTabs.length}, 1fr)` }}>
-          {mobileTabs.map((tab) => tab.center ? (
-            <button key={tab.key} onClick={() => go(tab.key)} aria-label={tab.label}
-              className="relative -mt-7 flex flex-col items-center gap-1 text-[11px] font-extrabold text-honey-300">
-              <span className="grad-border grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-honey-300 to-honey-600 text-brand-950 shadow-xl shadow-honey-600/50 ring-4 ring-cream transition active:scale-90">
-                <Icon name={tab.icon} size={26} />
-              </span>
-              {tab.label}
-            </button>
-          ) : (
-            <button key={tab.key} onClick={() => go(tab.key)} aria-current={page === tab.key ? 'page' : undefined}
-              className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1.5 text-[11px] font-bold transition active:scale-95 ${
-                page === tab.key ? 'bg-white/12 text-honey-300' : 'text-stone-300/70'
-              }`}>
-              <Icon name={tab.icon} size={21} />
-              <span className="max-w-full truncate">{tab.label}</span>
-              {page === tab.key && <span className="h-1 w-6 rounded-full bg-honey-400 shadow-[0_0_8px_rgba(194,65,12,.9)]" />}
-            </button>
+    <div className="fixed inset-0 z-50 flex items-start justify-center p-3 pt-[8dvh]" role="dialog" aria-modal="true" aria-label={t(lang, 'search')}>
+      <button aria-label={t(lang, 'close')} className="absolute inset-0 bg-stone-950/50 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="relative bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden pop">
+        <label className="flex items-center gap-3 px-5 border-b border-[#F3EBDD]">
+          <Icon name="search" className="text-orange-700 shrink-0" />
+          <span className="sr-only">{t(lang, 'search')}</span>
+          <input autoFocus className="flex-1 min-h-14 outline-none font-medium text-stone-900 bg-transparent"
+            placeholder={t(lang, 'searchHint')} value={q} onChange={(e) => setQ(e.target.value)} />
+          <kbd className="text-[11px] font-bold text-stone-400 border border-stone-200 rounded px-1.5 py-0.5">ESC</kbd>
+        </label>
+        <ul className="max-h-[55dvh] overflow-y-auto p-2">
+          {results.length === 0 && <li className="p-4 text-center text-stone-400 font-medium">{t(lang, 'noResults')}</li>}
+          {results.map((r, i) => (
+            <li key={i}>
+              <a href={r.route} onClick={onClose} className="flex items-center gap-3 px-3.5 py-3 rounded-2xl hover:bg-orange-50 font-semibold text-stone-700">
+                <span className="w-9 h-9 rounded-xl bg-orange-50 text-orange-700 grid place-items-center shrink-0"><Icon name={r.icon} size={18} /></span>
+                <span className="truncate">{r.label}</span>
+              </a>
+            </li>
           ))}
-        </div>
-      </nav>
-      {paletteOpen && (
-        <Suspense fallback={null}>
-          <SearchPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} onNavigate={go} />
-        </Suspense>
-      )}
+        </ul>
+      </div>
     </div>
   )
 }
 
 export default function App() {
+  const { lang, session, photo, settings, toast, data } = useStore()
+  const route = useHashRoute()
+  const [searchOpen, setSearchOpen] = useState(false)
+  const farmName = settings.farmName || t(lang, 'farmName')
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setSearchOpen(true) }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  useEffect(() => {
+    if (route === '/' + 'admin') location.hash = '#/'
+  }, [route])
+
+  const moduleKey = route.startsWith('/m/') ? route.slice(3) : ''
+  const def = moduleKey ? moduleByKey(moduleKey) : undefined
+  const isActive = (r: string) => route === r || (r === '/m' && route.startsWith('/m/'))
+
+  const navMain = [
+    { route: '/', label: t(lang, 'home'), icon: 'home' },
+    { route: '/dashboard', label: t(lang, 'dashboard'), icon: 'grid' },
+    { route: '/investor', label: t(lang, 'investorPanel'), icon: 'users' },
+    { route: '/reports', label: t(lang, 'reports'), icon: 'report' },
+    { route: '/settings', label: t(lang, 'settings'), icon: 'settings' },
+  ]
+
+  let page: React.ReactNode
+  if (route === '/' || route === '') page = <Home />
+  else if (route === '/dashboard') page = <Dashboard />
+  else if (route === '/investor') page = <Investor />
+  else if (route === '/reports') page = <Reports />
+  else if (route === '/settings') page = <ProfileSettingsWrapper which="settings" />
+  else if (route === '/profile') page = <ProfileSettingsWrapper which="profile" />
+  else if (route === '/login') page = <AuthWrapper which="login" />
+  else if (route === '/fijir') page = <AuthWrapper which="admin" />
+  else if (def) page = <EntityPage key={def.key} def={def} />
+  else page = <Home />
+
   return (
-    <StoreProvider>
-      <ToastProvider>
-        <Shell />
-      </ToastProvider>
-    </StoreProvider>
+    <div className="min-h-dvh flex flex-col">
+      <header className="sticky top-0 z-40 glass shadow-[0_1px_0_#EDE4D8]">
+        <div className="max-w-7xl mx-auto px-3 sm:px-5 h-16 flex items-center gap-2 sm:gap-3">
+          <a href="#/" className="flex items-center gap-2.5 min-w-0 mr-auto" aria-label={farmName}>
+            <span className="w-10 h-10 rounded-2xl bg-gradient-to-br from-orange-500 to-orange-800 text-white grid place-items-center shadow-lg shadow-orange-600/25 shrink-0">
+              <Icon name="leaf" size={21} />
+            </span>
+            <span className="min-w-0">
+              <span className="block font-bold text-stone-900 leading-tight truncate">{farmName}</span>
+              <span className="hidden sm:flex items-center gap-1 text-[11px] font-semibold text-stone-400">
+                <i className={`w-1.5 h-1.5 rounded-full inline-block ${supabaseConfigured ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                {supabaseConfigured ? t(lang, 'liveDb') : t(lang, 'savedDevice')}
+              </span>
+            </span>
+          </a>
+          <nav className="hidden lg:flex items-center gap-1" aria-label={t(lang, 'panel')}>
+            {navMain.map((n) => (
+              <a key={n.route} href={`#${n.route}`}
+                className={`px-3.5 py-2 rounded-full text-sm font-semibold transition-colors ${isActive(n.route) ? 'bg-orange-700 text-white shadow' : 'text-stone-600 hover:bg-orange-50 hover:text-orange-800'}`}>
+                {n.label}
+              </a>
+            ))}
+          </nav>
+          <button className="icon-btn shrink-0" aria-label={t(lang, 'search')} onClick={() => setSearchOpen(true)}>
+            <Icon name="search" size={21} />
+          </button>
+          <LangSwitch />
+          {session ? (
+            <>
+              <a href="#/dashboard" className="btn btn-brand !min-h-10 !py-1.5 hidden sm:inline-flex">{t(lang, 'panel')}</a>
+              <a href="#/profile" aria-label={t(lang, 'profile')} className="shrink-0 rounded-full hover:ring-4 ring-orange-100 transition-shadow">
+                <Avatar photo={photo} name={session.name} size={40} />
+              </a>
+            </>
+          ) : (
+            <a href="#/login" className="btn btn-brand !min-h-10 !py-1.5 shrink-0">{t(lang, 'login')}</a>
+          )}
+        </div>
+      </header>
+
+      <div className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-5 py-4 sm:py-6 flex gap-5 items-start">
+        <aside className="hidden lg:block w-60 shrink-0 sticky top-24 card p-3 max-h-[calc(100dvh-8rem)] overflow-y-auto no-print">
+          <nav aria-label={t(lang, 'modules')}>
+            {navMain.map((n) => (
+              <a key={n.route} href={`#${n.route}`} className={`nav-link ${isActive(n.route) ? 'active' : ''}`}>
+                <Icon name={n.icon} size={19} />{n.label}
+              </a>
+            ))}
+            {(['livestock', 'money', 'people', 'ops'] as const).map((group) => (
+              <div key={group} className="mt-4">
+                <p className="px-3 text-[11px] font-bold tracking-wide text-stone-400 uppercase">{GROUP_LABEL[group][lang]}</p>
+                <div className="mt-1.5 space-y-0.5">
+                  {MODULES.filter((m) => m.group === group).map((m) => (
+                    <a key={m.key} href={`#/m/${m.key}`} className={`nav-link ${route === `/m/${m.key}` ? 'active' : ''}`}>
+                      <Icon name={m.icon} size={18} />
+                      <span className="flex-1 truncate">{m[lang]}</span>
+                      <span className={`text-[11px] font-bold ${route === `/m/${m.key}` ? 'text-white/80' : 'text-stone-400'}`}>
+                        {(data[m.key] || []).length}
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </nav>
+        </aside>
+        <main className="flex-1 min-w-0 pb-24 lg:pb-6">
+          <Suspense fallback={<div className="card p-10 text-center font-bold text-orange-800">{t(lang, 'loading')}</div>}>
+            {page}
+          </Suspense>
+        </main>
+      </div>
+
+      <footer className="bg-stone-950 text-stone-300 no-print">
+        <div className="max-w-7xl mx-auto px-5 py-8 grid sm:grid-cols-3 gap-6">
+          <div>
+            <p className="flex items-center gap-2.5 font-bold text-white text-lg">
+              <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-orange-800 grid place-items-center"><Icon name="leaf" size={19} /></span>
+              {farmName}
+            </p>
+            <p className="text-sm text-stone-400 mt-2.5 leading-relaxed">{t(lang, 'footerNote')}</p>
+          </div>
+          <nav aria-label={t(lang, 'quickAccess')} className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm font-medium content-start">
+            {navMain.map((n) => <a key={n.route} href={`#${n.route}`} className="hover:text-orange-300 transition-colors py-0.5">{n.label}</a>)}
+            <a href="#/m/income" className="hover:text-orange-300 transition-colors py-0.5">{t(lang, 'income')}</a>
+            <a href="#/m/expenses" className="hover:text-orange-300 transition-colors py-0.5">{t(lang, 'expense')}</a>
+          </nav>
+          <div className="text-sm">
+            <p className="font-bold text-white">{t(lang, 'contact')}</p>
+            {settings.phone && <p className="text-stone-400 mt-2">{settings.phone}</p>}
+            {settings.address && <p className="text-stone-400 mt-1">{settings.address}</p>}
+            <p className="text-stone-500 mt-3">{t(lang, 'madeFor')}</p>
+          </div>
+        </div>
+        <div className="border-t border-white/10">
+          <p className="max-w-7xl mx-auto px-5 py-3.5 text-xs text-stone-500 font-medium">
+            © {new Date().getFullYear()} {farmName} • {t(lang, 'rights')}
+          </p>
+        </div>
+      </footer>
+
+      {/* Mobile bottom nav */}
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 glass border-t border-[#EDE4D8] no-print"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }} aria-label={t(lang, 'panel')}>
+        <div className="grid grid-cols-5">
+          {[
+            { route: '/', label: t(lang, 'home'), icon: 'home' },
+            { route: '/dashboard', label: t(lang, 'dashboard'), icon: 'grid' },
+            { route: '/investor', label: t(lang, 'investors'), icon: 'users' },
+            { route: '/reports', label: t(lang, 'reports'), icon: 'report' },
+            { route: session ? '/profile' : '/login', label: t(lang, 'profile'), icon: 'worker' },
+          ].map((n) => (
+            <a key={n.route + n.label} href={`#${n.route}`}
+              className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-bold transition-colors ${isActive(n.route) ? 'text-orange-700' : 'text-stone-500'}`}>
+              <span className={`px-3.5 py-1 rounded-full ${isActive(n.route) ? 'bg-orange-100' : ''}`}><Icon name={n.icon} size={20} /></span>
+              {n.label}
+            </a>
+          ))}
+        </div>
+      </nav>
+
+      {searchOpen && <SearchPalette onClose={() => setSearchOpen(false)} />}
+      {toast && (
+        <div className="fixed bottom-24 lg:bottom-8 left-1/2 -translate-x-1/2 z-[60] bg-stone-900 text-white font-semibold text-sm px-5 py-3 rounded-full shadow-2xl flex items-center gap-2 pop" role="status">
+          <span className="text-orange-400"><Icon name="check" size={17} /></span>{toast}
+        </div>
+      )}
+    </div>
   )
+}
+
+function AuthWrapper({ which }: { which: 'login' | 'admin' }) {
+  const [Comp, setComp] = useState<any>(null)
+  useEffect(() => { import('./components/Auth').then((m) => setComp(() => (which === 'login' ? m.Login : m.AdminEntry))) }, [which])
+  return Comp ? <Comp /> : null
+}
+function ProfileSettingsWrapper({ which }: { which: 'profile' | 'settings' }) {
+  const [Comp, setComp] = useState<any>(null)
+  useEffect(() => { import('./components/ProfileSettings').then((m) => setComp(() => (which === 'profile' ? m.Profile : m.SettingsPage))) }, [which])
+  return Comp ? <Comp /> : null
 }

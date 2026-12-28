@@ -1,170 +1,86 @@
-import { useMemo } from 'react'
+import { useState } from 'react'
+import { expenseBreakdown, livestock, monthlySeries, totals } from '../lib/calc'
+import { MODULES } from '../lib/entities'
+import { t, type TKey } from '../lib/i18n'
 import { useStore } from '../lib/store'
-import { t } from '../lib/i18n'
-import { downloadCSV, farmDisplayName, money, monthLabel, pct, todayISO } from '../lib/format'
-import { investorStats, monthlyPL, sectorPL, totals } from '../lib/calc'
-import { SECTORS } from '../lib/entityMeta'
+import { download, fmtMoney, fmtNum, num, toCsv } from '../lib/util'
+import { Donut, GroupedBars } from './Charts'
 import Icon from './Icon'
-import { Avatar, CountUp, PageHeader } from './ui'
+import { PageHead } from './ui'
+
+const PERIODS: [string, TKey][] = [['today', 'today'], ['week', 'week'], ['month', 'month'], ['year', 'year'], ['all', 'allTime']]
 
 export default function Reports() {
-  const { state, lang } = useStore()
-  const bnNum = state.settings.bnNumerals
-  const data = state.data
-  const months = useMemo(() => monthlyPL(data, 12), [data])
-  const sectors = useMemo(() => sectorPL(data), [data])
-  const stats = useMemo(() => investorStats(data), [data])
-  const tot = useMemo(() => totals(data, todayISO()), [data])
-  const sectorLabel = (s: string) => {
-    const o = SECTORS.find((x) => x.value === s)
-    return o ? (lang === 'bn' ? o.bn : o.en) : s
+  const { lang, data, settings } = useStore()
+  const [period, setPeriod] = useState('all')
+  const tot = totals(data, period); const stock = livestock(data)
+  const money = (n: number) => fmtMoney(lang, n)
+  const rows: [string, string][] = [
+    [t(lang, 'totalIncome'), money(tot.income)], [t(lang, 'totalSales'), money(tot.sales)],
+    [t(lang, 'totalExpense'), money(tot.expense)], [t(lang, 'totalPurchases'), money(tot.purchases)],
+    [t(lang, 'feedCost'), money(tot.feedCost)], [t(lang, 'netProfit'), money(tot.profit)],
+    [t(lang, 'investment'), money(tot.investment)], [t(lang, 'payout'), money(tot.payout)],
+    [t(lang, 'milkLiters'), fmtNum(lang, tot.milk)], [t(lang, 'eggs'), fmtNum(lang, tot.eggs)],
+    [t(lang, 'livestock'), fmtNum(lang, stock.total)],
+    [t(lang, 'mortality'), fmtNum(lang, (data.mortality || []).reduce((a, r) => a + num(r.quantity), 0))],
+  ]
+  const exportSummary = () => download('biswas-agro-report.csv',
+    toCsv([t(lang, 'summary'), t(lang, 'amount')], rows), 'text/csv;charset=utf-8')
+  const exportModule = (key: string) => {
+    const def = MODULES.find((m) => m.key === key)!
+    download(`${key}.csv`, toCsv(def.fields.map((f) => f[lang]),
+      (data[key] || []).map((r) => def.fields.map((f) => r[f.key] ?? ''))), 'text/csv;charset=utf-8')
   }
 
-  const exportPL = () =>
-    downloadCSV(`monthly-pl-${todayISO()}.csv`, [
-      [t(lang, 'month'), t(lang, 'income'), t(lang, 'expense'), t(lang, 'profit')],
-      ...months.map((m) => [m.month, m.income, m.expense, m.profit]),
-    ])
-
-  const exportStatement = () =>
-    downloadCSV(`investor-statement-${todayISO()}.csv`, [
-      [lang === 'bn' ? 'নাম' : 'Name', t(lang, 'invested'), t(lang, 'sharePct'), t(lang, 'earned'), t(lang, 'paid'), t(lang, 'pending'), t(lang, 'roi')],
-      ...stats.map((s) => [String(s.investor.name), s.invested, s.sharePct.toFixed(1), s.earned, s.paid, s.pending, s.roi.toFixed(1)]),
-    ])
-
   return (
-    <div className="space-y-5 sm:space-y-6">
-      <div className="hidden print:block">
-        <p className="font-display text-2xl font-black text-brand-700">{farmDisplayName(state.settings.farmName)}</p>
-        <p className="text-sm text-stone-600">{t(lang, 'tagline')} · bishwasagro.com · {state.settings.address}{state.settings.phone ? ` · ${state.settings.phone}` : ''}</p>
-        <hr className="my-4 border-brand-200" />
-      </div>
-      <PageHeader icon="chart" title={t(lang, 'reports')}
-        sub={`${farmDisplayName(state.settings.farmName)} · ${state.settings.address} · ${state.settings.phone}`}>
-        <button className="btn btn-cta" onClick={() => window.print()}>
-          <Icon name="printer" size={17} /> {t(lang, 'print')}
-        </button>
-      </PageHeader>
-
-      <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        {([
-          [t(lang, 'totalIncome'), tot.income, 'trendUp', 'from-clay-400 to-brand-700'],
-          [t(lang, 'totalExpense'), tot.expense, 'trendDown', 'from-honey-300 to-honey-600'],
-          [t(lang, 'netProfit'), tot.profit, 'coins', 'from-brand-500 to-brand-900'],
-          [t(lang, 'cashBalance'), tot.cash, 'wallet', 'from-clay-300 to-clay-600'],
-        ] as const).map(([label, v, icon, tile], i) => (
-          <article key={String(label)} className={`card card-hover rise rise-${i + 1} p-4 sm:p-5`}>
-            <div className="flex items-start justify-between gap-2">
-              <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-stone-500 sm:text-xs">{label}</p>
-              <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-gradient-to-br text-white shadow-lg ${tile}`}>
-                <Icon name={icon} size={19} />
-              </span>
-            </div>
-            <p className="mt-2 break-words text-[1.35rem] font-extrabold leading-none tracking-tight text-brand-950 sm:text-[1.65rem]">
-              <CountUp value={Number(v)} format={(x) => money(x, lang, bnNum)} />
-            </p>
-          </article>
+    <div>
+      <PageHead title={t(lang, 'reports')} sub={settings.farmName || t(lang, 'farmName')}
+        action={(
+          <div className="flex gap-2 no-print">
+            <button className="btn btn-ghost" onClick={exportSummary}><Icon name="download" size={17} />CSV</button>
+            <button className="btn btn-brand" onClick={() => window.print()}><Icon name="print" size={17} />{t(lang, 'print')}</button>
+          </div>
+        )} />
+      <div className="flex gap-1.5 mb-4 overflow-x-auto no-scrollbar no-print" role="tablist">
+        {PERIODS.map(([key, label]) => (
+          <button key={key} role="tab" aria-selected={period === key} onClick={() => setPeriod(key)}
+            className={`btn shrink-0 ${period === key ? 'btn-brand' : 'btn-ghost'}`}>{t(lang, label)}</button>
         ))}
+      </div>
+
+      <section className="card p-5">
+        <h2 className="font-bold text-lg text-stone-900">{settings.farmName || t(lang, 'farmName')} — {t(lang, 'summary')}</h2>
+        <dl className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 mt-4">
+          {rows.map(([label, value]) => (
+            <div key={label} className="flex justify-between gap-3 py-2.5 border-b border-[#F3EBDD]">
+              <dt className="text-stone-500 font-medium text-sm">{label}</dt>
+              <dd className="font-bold text-stone-900">{value}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
-      <article className="card rise overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-5 sm:px-6">
-          <h2 className="font-display text-lg font-black tracking-tight text-brand-950 sm:text-xl">{t(lang, 'monthlyPL')}</h2>
-          <button className="btn btn-ghost no-print !min-h-10" onClick={exportPL}>
-            <Icon name="download" size={15} /> {t(lang, 'exportCsv')}
-          </button>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="data min-w-[560px]">
-            <thead><tr>
-              <th>{t(lang, 'month')}</th><th className="num">{t(lang, 'income')}</th><th className="num">{t(lang, 'expense')}</th><th className="num">{t(lang, 'profit')}</th>
-            </tr></thead>
-            <tbody>
-              {months.map((m) => (
-                <tr key={m.month}>
-                  <td className="font-semibold">{monthLabel(m.month, lang)} {m.month.slice(0, 4)}</td>
-                  <td className="num tnum font-semibold text-stone-700">{money(m.income, lang, bnNum)}</td>
-                  <td className="num tnum font-semibold text-stone-700">{money(m.expense, lang, bnNum)}</td>
-                  <td className={`num tnum font-extrabold ${m.profit < 0 ? 'text-red-600' : 'text-success'}`}>{money(m.profit, lang, bnNum)}</td>
-                </tr>
-              ))}
-              <tr className="bg-gradient-to-r from-brand-50 to-amber-50 font-extrabold">
-                <td>{t(lang, 'total')}</td>
-                <td className="num tnum">{money(months.reduce((s, m) => s + m.income, 0), lang, bnNum)}</td>
-                <td className="num tnum">{money(months.reduce((s, m) => s + m.expense, 0), lang, bnNum)}</td>
-                <td className="num tnum">{money(months.reduce((s, m) => s + m.profit, 0), lang, bnNum)}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </article>
+      <div className="grid lg:grid-cols-5 gap-3 mt-3">
+        <section className="card p-5 lg:col-span-3">
+          <h2 className="font-bold text-stone-900 mb-4">{t(lang, 'chartIncomeExpense')}</h2>
+          <GroupedBars data={monthlySeries(data, 12)} labels={[t(lang, 'income'), t(lang, 'expense')]} />
+        </section>
+        <section className="card p-5 lg:col-span-2">
+          <h2 className="font-bold text-stone-900 mb-4">{t(lang, 'expenseBreakdown')}</h2>
+          <Donut data={expenseBreakdown(data)} centerLabel={t(lang, 'totalExpense')} format={money} />
+        </section>
+      </div>
 
-      <article className="card rise overflow-hidden">
-        <h2 className="font-display px-5 pt-5 text-lg font-black tracking-tight text-brand-950 sm:px-6 sm:text-xl">{t(lang, 'sectorSummary')}</h2>
-        <div className="overflow-x-auto">
-          <table className="data min-w-[560px]">
-            <thead><tr>
-              <th>{t(lang, 'sector')}</th><th className="num">{t(lang, 'income')}</th><th className="num">{t(lang, 'expense')}</th><th className="num">{t(lang, 'profit')}</th>
-            </tr></thead>
-            <tbody>
-              {sectors.length === 0 && (
-                <tr><td colSpan={4} className="py-10 text-center font-semibold text-stone-500">{t(lang, 'noDataView')}</td></tr>
-              )}
-              {sectors.map((s) => (
-                <tr key={s.sector}>
-                  <td><span className="pill bg-brand-50 text-brand-800 ring-1 ring-brand-100">{sectorLabel(s.sector)}</span></td>
-                  <td className="num tnum font-semibold text-stone-700">{money(s.income, lang, bnNum)}</td>
-                  <td className="num tnum font-semibold text-stone-700">{money(s.expense, lang, bnNum)}</td>
-                  <td className={`num tnum font-extrabold ${s.profit < 0 ? 'text-red-600' : 'text-success'}`}>{money(s.profit, lang, bnNum)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <section className="card p-5 mt-3 no-print">
+        <h2 className="font-bold text-stone-900 mb-3">{t(lang, 'exportCsv')} — {t(lang, 'modules')}</h2>
+        <div className="flex flex-wrap gap-2">
+          {MODULES.map((m) => (
+            <button key={m.key} className="btn btn-ghost !min-h-10 !py-1.5 text-sm" onClick={() => exportModule(m.key)}>
+              <Icon name={m.icon} size={15} />{m[lang]}
+            </button>
+          ))}
         </div>
-      </article>
-
-      <article className="card rise overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-5 sm:px-6">
-          <h2 className="font-display text-lg font-black tracking-tight text-brand-950 sm:text-xl">{t(lang, 'investorStatement')}</h2>
-          <button className="btn btn-ghost no-print !min-h-10" onClick={exportStatement}>
-            <Icon name="download" size={15} /> {t(lang, 'exportCsv')}
-          </button>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="data min-w-[760px]">
-            <thead><tr>
-              <th>{lang === 'bn' ? 'নাম' : 'Name'}</th>
-              <th className="num">{t(lang, 'invested')}</th><th className="num">{t(lang, 'sharePct')}</th>
-              <th className="num">{t(lang, 'earned')}</th><th className="num">{t(lang, 'paid')}</th><th className="num">{t(lang, 'pending')}</th><th className="num">{t(lang, 'roi')}</th>
-            </tr></thead>
-            <tbody>
-              {stats.length === 0 && (
-                <tr><td colSpan={7} className="py-10 text-center font-semibold text-stone-500">{t(lang, 'noDataView')}</td></tr>
-              )}
-              {stats.map((s) => (
-                <tr key={s.investor.id}>
-                  <td><span className="flex items-center gap-3"><Avatar name={String(s.investor.name)} size={34} /><span className="font-extrabold text-brand-950">{String(s.investor.name)}</span></span></td>
-                  <td className="num tnum font-semibold text-stone-700">{money(s.invested, lang, bnNum)}</td>
-                  <td className="num tnum font-semibold text-stone-700">{pct(s.sharePct, lang, bnNum)}</td>
-                  <td className="num tnum font-semibold text-stone-700">{money(s.earned, lang, bnNum)}</td>
-                  <td className="num tnum font-bold text-success">{money(s.paid, lang, bnNum)}</td>
-                  <td className="num tnum font-bold text-amber-700">{money(s.pending, lang, bnNum)}</td>
-                  <td className="num"><span className="pill bg-brand-50 text-brand-800 ring-1 ring-brand-100">{pct(s.roi, lang, bnNum)}</span></td>
-                </tr>
-              ))}
-              <tr className="bg-gradient-to-r from-brand-50 to-amber-50 font-extrabold">
-                <td>{t(lang, 'total')}</td>
-                <td className="num tnum">{money(stats.reduce((a, s) => a + s.invested, 0), lang, bnNum)}</td>
-                <td>{pct(stats.length ? 100 : 0, lang, bnNum)}</td>
-                <td className="num tnum">{money(stats.reduce((a, s) => a + s.earned, 0), lang, bnNum)}</td>
-                <td className="num tnum">{money(stats.reduce((a, s) => a + s.paid, 0), lang, bnNum)}</td>
-                <td className="num tnum">{money(stats.reduce((a, s) => a + s.pending, 0), lang, bnNum)}</td>
-                <td>—</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </article>
+      </section>
     </div>
   )
 }

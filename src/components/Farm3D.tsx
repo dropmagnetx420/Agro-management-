@@ -1,475 +1,244 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
+import * as THREE from 'three'
 
-/**
- * Procedural low-poly 3D farm (Three.js, lazy-loaded).
- * Falls back to a painted gradient scene if WebGL is unavailable.
- */
-export default function Farm3D({ className = '', interactive = true, onReady, farmName = 'বিশ্বাস এগ্রো' }: { className?: string; interactive?: boolean; onReady?: () => void; farmName?: string }) {
-  const onReadyRef = useRef(onReady)
-  onReadyRef.current = onReady
-  const mountRef = useRef<HTMLDivElement>(null)
-  const [failed, setFailed] = useState(false)
-
-  useEffect(() => {
-    let disposed = false
-    let cleanup = () => undefined
-
-    ;(async () => {
-      try {
-        const THREE = await import('three')
-        const mount = mountRef.current
-        if (!mount || disposed) return
-
-        const smallScreen = window.matchMedia('(max-width: 767px)').matches
-        const renderer = new THREE.WebGLRenderer({ antialias: !smallScreen, alpha: true, powerPreference: 'low-power' })
-        // Mobile: cap pixel ratio + no shadow maps (big GPU/battery saving).
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, smallScreen ? 1.5 : 1.75))
-        renderer.shadowMap.enabled = !smallScreen
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap
-        mount.appendChild(renderer.domElement)
-
-        const scene = new THREE.Scene()
-        scene.fog = new THREE.Fog(0xd8ecd2, 42, 95)
-        const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 200)
-        // Standard framing: whole farm + entrance signboard stay
-        // inside the frame (nothing cropped), on every screen size.
-        let camDist = 25
-        camera.position.set(17, 12, 19)
-
-        const hemi = new THREE.HemisphereLight(0xeaf6ff, 0x5f8f4e, 1.05)
-        scene.add(hemi)
-        const sun = new THREE.DirectionalLight(0xfff1c4, 2.2)
-        sun.position.set(16, 24, 10)
-        sun.castShadow = !smallScreen
-        sun.shadow.mapSize.set(smallScreen ? 512 : 1024, smallScreen ? 512 : 1024)
-        sun.shadow.camera.left = -22; sun.shadow.camera.right = 22
-        sun.shadow.camera.top = 22; sun.shadow.camera.bottom = -22
-        scene.add(sun)
-
-        const mat = (color: number, rough = 0.9) =>
-          new THREE.MeshStandardMaterial({ color, roughness: rough, flatShading: true })
-        const box = (w: number, h: number, d: number, color: number, x = 0, y = 0, z = 0) => {
-          const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color))
-          m.position.set(x, y, z)
-          m.castShadow = true; m.receiveShadow = true
-          return m
-        }
-        const cyl = (rt: number, rb: number, h: number, color: number, x = 0, y = 0, z = 0, seg = 10) => {
-          const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat(color))
-          m.position.set(x, y, z)
-          m.castShadow = true; m.receiveShadow = true
-          return m
-        }
-        const ball = (r: number, color: number, x = 0, y = 0, z = 0) => {
-          const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), mat(color))
-          m.position.set(x, y, z)
-          m.castShadow = true
-          return m
-        }
-
-        const farm = new THREE.Group()
-        scene.add(farm)
-
-        // ground: layered discs = fields
-        const ground = cyl(17, 18.5, 1.6, 0x6db35a, 0, -0.8, 0, 48)
-        ground.receiveShadow = true
-        farm.add(ground)
-        const field = cyl(9.5, 9.5, 0.12, 0x8fce6e, -5.5, 0.06, 4.5, 36)
-        farm.add(field)
-        const cropPatch = box(8.5, 0.14, 5.5, 0x4e9a3d, 6.8, 0.07, 6.2)
-        farm.add(cropPatch)
-        for (let i = 0; i < 5; i++) farm.add(box(8.5, 0.1, 0.5, 0x3d7d2e, 6.8, 0.16, 4.1 + i * 1.05))
-        const path = box(2.2, 0.1, 15, 0xe3d3a8, 0.6, 0.05, 3.5)
-        path.rotation.y = 0.22
-        farm.add(path)
-        // pond
-        const pond = cyl(3.1, 3.1, 0.14, 0x5db8d6, -8.6, 0.08, -4.6, 28)
-        pond.material = new THREE.MeshStandardMaterial({ color: 0x5db8d6, roughness: 0.25, metalness: 0.1 })
-        farm.add(pond)
-        farm.add(cyl(3.45, 3.45, 0.08, 0xe3d3a8, -8.6, 0.03, -4.6, 28))
-
-        // barn / shed
-        const barn = new THREE.Group()
-        barn.position.set(-4.6, 0, -6.4)
-        barn.rotation.y = 0.35
-        barn.add(box(7, 3.6, 4.6, 0xa34a2e, 0, 1.8, 0))
-        const roof = new THREE.Mesh(new THREE.ConeGeometry(4.9, 2.4, 4), mat(0x7c2d12))
-        roof.position.y = 4.8; roof.rotation.y = Math.PI / 4; roof.scale.set(1.18, 1, 0.82)
-        roof.castShadow = true
-        barn.add(roof)
-        barn.add(box(1.9, 2.6, 0.18, 0x5d2d1d, 0, 1.3, 2.36))
-        barn.add(box(1.1, 1.1, 0.16, 0xffe9a8, -2.2, 2.3, 2.36))
-        barn.add(box(1.1, 1.1, 0.16, 0xffe9a8, 2.2, 2.3, 2.36))
-        barn.add(box(7.3, 0.35, 4.9, 0xf3ead8, 0, 3.65, 0))
-        farm.add(barn)
-        // silo
-        const silo = new THREE.Group()
-        silo.position.set(1.8, 0, -8.2)
-        silo.add(cyl(1.35, 1.35, 6.4, 0xd8dde2, 0, 3.2, 0, 18))
-        const siloTop = new THREE.Mesh(new THREE.ConeGeometry(1.55, 1.5, 18), mat(0x9aa5ad))
-        siloTop.position.y = 7.1; siloTop.castShadow = true
-        silo.add(siloTop)
-        farm.add(silo)
-        // poultry shed
-        const coop = new THREE.Group()
-        coop.position.set(8.4, 0, -3.4)
-        coop.rotation.y = -0.5
-        coop.add(box(5.4, 2.2, 3.4, 0xe8dcc3, 0, 1.1, 0))
-        const coopRoof = box(5.9, 0.3, 4, 0x9a3412, 0, 2.45, 0)
-        coopRoof.rotation.z = 0.1
-        coop.add(coopRoof)
-        for (let i = 0; i < 4; i++) coop.add(box(0.8, 0.9, 0.14, 0x8a6b45, -1.9 + i * 1.25, 1.2, 1.74))
-        farm.add(coop)
-
-        // fences
-        const fenceMat = mat(0x9a7448)
-        const fenceRun = (x1: number, z1: number, x2: number, z2: number) => {
-          const len = Math.hypot(x2 - x1, z2 - z1)
-          const posts = Math.max(2, Math.round(len / 1.5))
-          for (let i = 0; i <= posts; i++) {
-            const p = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.05, 0.16), fenceMat)
-            p.position.set(x1 + ((x2 - x1) * i) / posts, 0.52, z1 + ((z2 - z1) * i) / posts)
-            p.castShadow = true
-            farm.add(p)
-          }
-          for (const h of [0.42, 0.82]) {
-            const rail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.11, 0.08), fenceMat)
-            rail.position.set((x1 + x2) / 2, h, (z1 + z2) / 2)
-            rail.rotation.y = -Math.atan2(z2 - z1, x2 - x1)
-            farm.add(rail)
-          }
-        }
-        fenceRun(-12, 1.5, -1, 1.5)
-        fenceRun(-12, 1.5, -12, 10.5)
-        fenceRun(-12, 10.5, -1, 10.5)
-        fenceRun(3.5, -0.5, 12.5, -0.5)
-        fenceRun(12.5, -0.5, 12.5, 3.5)
-
-        // trees
-        const tree = (x: number, z: number, s = 1) => {
-          const g = new THREE.Group()
-          g.position.set(x, 0, z)
-          g.scale.setScalar(s)
-          g.add(cyl(0.22, 0.32, 1.7, 0x7a5230, 0, 0.85, 0, 7))
-          g.add(ball(1.5, 0x2e7d32, 0, 2.7, 0))
-          g.add(ball(1.05, 0x43a047, 0.85, 2.1, 0.3))
-          g.add(ball(0.95, 0x66bb6a, -0.8, 2.25, -0.25))
-          farm.add(g)
-          return g
-        }
-        tree(-11.5, -7.5, 1.25); tree(11.8, -7.8, 1.1); tree(12.6, 8.6, 1.3)
-        tree(-13, 5.5, 0.95); tree(4.5, -11, 1.05); tree(-2.5, 12.2, 0.9)
-
-        // cows from primitives
-        const cow = (x: number, z: number, rot: number, body: number, patch: number) => {
-          const g = new THREE.Group()
-          g.position.set(x, 0, z)
-          g.rotation.y = rot
-          const b = box(1.9, 1.05, 0.95, body, 0, 1.12, 0)
-          g.add(b)
-          g.add(box(0.8, 0.7, 0.06, patch, -0.25, 1.22, 0.5))
-          g.add(box(0.55, 0.5, 0.06, patch, 0.55, 0.95, -0.5))
-          const head = box(0.62, 0.6, 0.58, body, 1.28, 1.32, 0)
-          g.add(head)
-          g.add(box(0.34, 0.36, 0.5, 0xe8b4b8, 1.68, 1.14, 0))
-          g.add(box(0.1, 0.1, 0.5, 0xf3ead8, 1.15, 1.72, 0.42))
-          g.add(box(0.1, 0.1, 0.5, 0xf3ead8, 1.15, 1.72, -0.42))
-          g.add(ball(0.16, patch, 1.05, 1.62, 0.42))
-          g.add(ball(0.16, patch, 1.05, 1.62, -0.42))
-          for (const [lx, lz] of [[-0.75, 0.32], [-0.75, -0.32], [0.75, 0.32], [0.75, -0.32]] as const)
-            g.add(cyl(0.11, 0.09, 0.72, body, lx, 0.36, lz, 7))
-          const tail = cyl(0.045, 0.045, 0.95, patch, -1.02, 1.05, 0, 6)
-          tail.rotation.z = 0.35
-          g.add(tail)
-          farm.add(g)
-          return g
-        }
-        const cows = [
-          cow(-7.5, 6.5, 0.6, 0xf5f1e8, 0x4a3428),
-          cow(-4.2, 8.6, -0.4, 0xb5713f, 0x8a5228),
-          cow(-9.3, 3.6, 1.9, 0xf5f1e8, 0x2e2a26),
-          cow(-2.8, 5.2, 2.6, 0x8a5a34, 0xf5f1e8),
-        ]
-
-        // chickens
-        const chickens: InstanceType<typeof THREE.Group>[] = []
-        const chicken = (x: number, z: number, color: number) => {
-          const g = new THREE.Group()
-          g.position.set(x, 0, z)
-          g.rotation.y = Math.random() * Math.PI * 2
-          const bodyM = ball(0.3, color, 0, 0.34, 0)
-          bodyM.scale.set(1.25, 0.95, 0.95)
-          g.add(bodyM)
-          g.add(ball(0.17, color, 0.34, 0.58, 0))
-          const beak = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.22, 6), mat(0xd9a441))
-          beak.position.set(0.55, 0.56, 0); beak.rotation.z = -Math.PI / 2
-          g.add(beak)
-          g.add(ball(0.09, 0xc0392b, 0.32, 0.76, 0))
-          const tailM = box(0.3, 0.34, 0.1, color, -0.38, 0.52, 0)
-          tailM.rotation.z = 0.7
-          g.add(tailM)
-          farm.add(g)
-          chickens.push(g)
-          return g
-        }
-        const chickenColors = [0xffffff, 0xf3d9a4, 0xc98a4b, 0xffffff, 0xe8e0d0, 0xb5713f, 0xffffff, 0xf3d9a4]
-        // Fewer animated objects on small screens (GPU/battery), scene still full.
-        ;(smallScreen ? chickenColors.slice(0, 5) : chickenColors)
-          .forEach((c, i) => chicken(5.6 + (i % 4) * 1.5, 1.2 + Math.floor(i / 4) * 1.6, c))
-
-
-        // goats (small, white/brown, curved horns)
-        const goat = (x: number, z: number, rot: number, body: number) => {
-          const g = new THREE.Group()
-          g.position.set(x, 0, z); g.rotation.y = rot
-          g.add(box(0.95, 0.55, 0.5, body, 0, 0.62, 0))
-          g.add(box(0.34, 0.36, 0.32, body, 0.68, 0.82, 0))
-          g.add(box(0.2, 0.18, 0.24, 0xe8b4b8, 0.92, 0.72, 0))
-          for (const sgn of [1, -1]) {
-            const horn = cyl(0.035, 0.035, 0.42, 0xd8c49a, 0.58, 1.12, 0.16 * sgn, 6)
-            horn.rotation.z = 0.9; g.add(horn)
-            g.add(ball(0.09, body, 0.55, 0.95, 0.26 * sgn))
-          }
-          for (const [lx, lz] of [[-0.35, 0.16], [-0.35, -0.16], [0.35, 0.16], [0.35, -0.16]] as const)
-            g.add(cyl(0.055, 0.045, 0.42, body, lx, 0.21, lz, 6))
-          const gt = cyl(0.03, 0.03, 0.4, body, -0.55, 0.78, 0, 6)
-          gt.rotation.z = -0.7; g.add(gt)
-          farm.add(g)
-          return g
-        }
-        const goats = [goat(-6.2, 9.8, 0.8, 0xffffff), goat(-3.4, 3.4, -1.2, 0xb5713f), goat(9.8, 5.2, 2.4, 0xf3ead8)]
-
-        // hay bales + sun + clouds
-        for (const [x, z] of [[2.2, 8.8], [3.6, 9.6], [-10.8, -1.2]] as const) {
-          const bale = cyl(0.62, 0.62, 0.95, 0xe3c26a, x, 0.62, z, 14)
-          bale.rotation.z = Math.PI / 2
-          farm.add(bale)
-        }
-        const sunBall = new THREE.Mesh(
-          new THREE.IcosahedronGeometry(2.1, 2),
-          new THREE.MeshBasicMaterial({ color: 0xf59e0b }),
-        )
-        sunBall.position.set(-26, 17, -30)
-        scene.add(sunBall)
-        const clouds: InstanceType<typeof THREE.Group>[] = []
-        const cloud = (x: number, y: number, z: number, s: number) => {
-          const g = new THREE.Group()
-          g.position.set(x, y, z)
-          g.scale.setScalar(s)
-          const cm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true, transparent: true, opacity: 0.82 })
-          for (const [cx, cy, r] of [[0, 0, 1.5], [1.5, -0.25, 1.1], [-1.5, -0.3, 1.05], [0.5, 0.55, 1.05]] as const) {
-            const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), cm)
-            m.position.set(cx, cy, 0)
-            m.scale.y = 0.62
-            g.add(m)
-          }
-          scene.add(g)
-          clouds.push(g)
-        }
-        cloud(-14, 13.5, -20, 1.5); cloud(10, 15.5, -24, 1.9)
-        if (!smallScreen) cloud(20, 12, -12, 1.2)
-
-
-        // ---- Entrance signboard with the farm name (canvas texture) ----
-        // Planted FIXED in one spot inside the farm (part of the farm
-        // group, like a real signboard at the entrance) — it never
-        // follows or billboards toward the camera. The farm only
-        // sways gently (no full spin, see animate), so the board
-        // stays at the front and the name stays readable.
-        try {
-          await Promise.race([
-            document.fonts?.load('900 120px "Hind Siliguri"'),
-            new Promise((r) => setTimeout(r, 600)),
-          ])
-        } catch { /* system font fallback */ }
-        if (disposed) return
-        const signCanvas = document.createElement('canvas')
-        signCanvas.width = 1024; signCanvas.height = 512
-        const ctx = signCanvas.getContext('2d')
-        if (ctx) {
-          // cream board + orange double border
-          ctx.fillStyle = '#FAF7F2'; ctx.fillRect(0, 0, 1024, 512)
-          ctx.strokeStyle = '#C2410C'; ctx.lineWidth = 26; ctx.strokeRect(20, 20, 984, 472)
-          ctx.strokeStyle = '#E8A33D'; ctx.lineWidth = 6; ctx.strokeRect(56, 56, 912, 400)
-          // sprout mark
-          ctx.strokeStyle = '#2E7D32'; ctx.lineWidth = 16; ctx.lineCap = 'round'
-          ctx.beginPath(); ctx.moveTo(512, 150); ctx.quadraticCurveTo(512, 108, 512, 84); ctx.stroke()
-          ctx.fillStyle = '#43A047'
-          ctx.beginPath(); ctx.ellipse(472, 92, 46, 24, -0.6, 0, Math.PI * 2); ctx.fill()
-          ctx.beginPath(); ctx.ellipse(552, 92, 46, 24, 0.6, 0, Math.PI * 2); ctx.fill()
-          // farm name (shrink to fit)
-          ctx.fillStyle = '#1C1917'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-          let nameSize = 148
-          ctx.font = `900 ${nameSize}px "Hind Siliguri", "Noto Sans Bengali", sans-serif`
-          while (ctx.measureText(farmName).width > 880 && nameSize > 60) {
-            nameSize -= 8
-            ctx.font = `900 ${nameSize}px "Hind Siliguri", "Noto Sans Bengali", sans-serif`
-          }
-          ctx.fillText(farmName, 512, 268)
-          // divider + tagline
-          ctx.fillStyle = '#C2410C'; ctx.fillRect(392, 356, 240, 8)
-          ctx.fillStyle = '#9A3412'
-          ctx.font = '700 58px "Hind Siliguri", "Noto Sans Bengali", sans-serif'
-          ctx.fillText('খামার থেকে আপনার ঘরে', 512, 420)
-          const signTex = new THREE.CanvasTexture(signCanvas)
-          signTex.colorSpace = THREE.SRGBColorSpace
-          signTex.anisotropy = 4
-          const boardSide = mat(0x7a5230)
-          const boardFront = new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.65 })
-          const sign = new THREE.Group()
-          const board = new THREE.Mesh(
-            new THREE.BoxGeometry(7.6, 3.8, 0.28),
-            [boardSide, boardSide, boardSide, boardSide, boardFront, boardSide],
-          )
-          board.position.y = 3.1
-          board.castShadow = true
-          sign.add(board)
-          // wooden posts + crossbar
-          for (const px of [-2.9, 2.9]) sign.add(cyl(0.17, 0.2, 3.4, 0x7a5230, px, 1.2, -0.12, 8))
-          sign.add(box(6.6, 0.22, 0.2, 0x8a6238, 0, 1.35, -0.12))
-          // little roof cap
-          const cap = box(8.1, 0.24, 0.9, 0x9A3412, 0, 5.18, 0)
-          cap.rotation.x = 0.12
-          sign.add(cap)
-          sign.scale.setScalar(0.62) // small, standard signboard — readable, never covers the farm
-          // Fixed world spot at the farm entrance (front-right, by the
-          // path), angled toward the default camera. Static from here:
-          // no per-frame updates, no camera tracking.
-          sign.position.set(4.4, 0, 12.2)
-          sign.rotation.y = 0.55
-          farm.add(sign)
-
-          // ---- Farm name written on the barn (bari) ----
-          // Cream board under the barn roof trim, same brand style.
-          const barnCanvas = document.createElement('canvas')
-          barnCanvas.width = 1024; barnCanvas.height = 224
-          const bctx = barnCanvas.getContext('2d')
-          if (bctx) {
-            bctx.fillStyle = '#FAF7F2'; bctx.fillRect(0, 0, 1024, 224)
-            bctx.strokeStyle = '#C2410C'; bctx.lineWidth = 16; bctx.strokeRect(12, 12, 1000, 200)
-            bctx.fillStyle = '#1C1917'; bctx.textAlign = 'center'; bctx.textBaseline = 'middle'
-            let bSize = 128
-            bctx.font = `900 ${bSize}px "Hind Siliguri", "Noto Sans Bengali", sans-serif`
-            while (bctx.measureText(farmName).width > 920 && bSize > 52) {
-              bSize -= 8
-              bctx.font = `900 ${bSize}px "Hind Siliguri", "Noto Sans Bengali", sans-serif`
-            }
-            bctx.fillText(farmName, 512, 118)
-            const barnTex = new THREE.CanvasTexture(barnCanvas)
-            barnTex.colorSpace = THREE.SRGBColorSpace
-            barnTex.anisotropy = 4
-            const barnBoard = new THREE.Mesh(
-              new THREE.BoxGeometry(5.9, 1.29, 0.14),
-              [boardSide, boardSide, boardSide, boardSide,
-                new THREE.MeshStandardMaterial({ map: barnTex, roughness: 0.65 }), boardSide],
-            )
-            barnBoard.position.set(0, 3.02, 2.42)
-            barnBoard.castShadow = true
-            barn.add(barnBoard)
-          }
-        }
-
-        // interaction: gentle sway + mouse parallax (no full spin, so
-        // the fixed entrance signboard + barn name stay in view)
-        let mx = 0, my = 0, tx = 0, ty = 0
-        const onMove = (e: PointerEvent) => {
-          const rect = mount.getBoundingClientRect()
-          tx = ((e.clientX - rect.left) / rect.width - 0.5) * 2
-          ty = ((e.clientY - rect.top) / rect.height - 0.5) * 2
-        }
-        if (interactive && window.matchMedia('(pointer: fine)').matches) mount.addEventListener('pointermove', onMove)
-        renderer.domElement.style.touchAction = 'pan-y'
-        renderer.domElement.style.pointerEvents = 'none'
-
-        const resize = () => {
-          const w = mount.clientWidth || 600
-          const h = mount.clientHeight || 400
-          renderer.setSize(w, h)
-          camera.aspect = w / h
-          // Pull back enough that the full farm and the signboard
-          // (front edge) are always inside the frame, never cropped.
-          camDist = camera.aspect < 0.75 ? 31 : camera.aspect < 1.15 ? 28 : 25
-          camera.updateProjectionMatrix()
-        }
-        resize()
-        const ro = new ResizeObserver(resize)
-        ro.observe(mount)
-
-        const clock = new THREE.Clock()
-        let raf = 0
-        let t = 0
-        let onScreen = true
-        const visIo = new IntersectionObserver((es) => { onScreen = es.some((e) => e.isIntersecting) })
-        visIo.observe(mount)
-        let readySent = false
-        const animate = () => {
-          if (disposed) return
-          raf = requestAnimationFrame(animate)
-          const dt = Math.min(clock.getDelta(), 0.05)
-          if (document.hidden || !onScreen) return
-          t += dt
-          mx += (tx - mx) * 0.045
-          my += (ty - my) * 0.045
-          // Gentle sway only (±~13°): the farm rocks slowly around its
-          // front-facing pose instead of spinning, so the fixed
-          // signboard stays planted in view and readable.
-          farm.rotation.y = Math.sin(t * 0.16) * 0.22 + mx * 0.1
-          camera.position.set(camDist * 0.68, camDist * 0.48 - my * 1.4, camDist * 0.76)
-          camera.lookAt(0, 1.4, 0)
-          cows.forEach((c, i) => { c.position.y = Math.abs(Math.sin(t * 1.6 + i * 1.7)) * 0.05 })
-          goats.forEach((g, i) => { g.position.y = Math.abs(Math.sin(t * 2.6 + i * 2.3)) * 0.07 })
-          chickens.forEach((c, i) => {
-            c.position.y = Math.abs(Math.sin(t * 5 + i * 2.1)) * 0.09
-            c.rotation.y += Math.sin(t * 0.7 + i) * 0.004
-          })
-          clouds.forEach((c, i) => {
-            c.position.x += 0.008 + i * 0.003
-            if (c.position.x > 34) c.position.x = -34
-          })
-          renderer.render(scene, camera)
-          if (!readySent) { readySent = true; onReadyRef.current?.() }
-        }
-        animate()
-
-        cleanup = () => {
-          cancelAnimationFrame(raf)
-          visIo.disconnect()
-          ro.disconnect()
-          mount.removeEventListener('pointermove', onMove)
-          renderer.dispose()
-          scene.traverse((o) => {
-            const mesh = o as InstanceType<typeof THREE.Mesh>
-            if (mesh.geometry) mesh.geometry.dispose()
-          })
-          mount.removeChild(renderer.domElement)
-        }
-      } catch {
-        // WebGL unavailable: static hero (underneath) remains; tell the
-        // wrapper so the loading pill disappears.
-        if (!disposed) { setFailed(true); onReadyRef.current?.() }
-      }
-    })()
-
-    return () => { disposed = true; cleanup() }
-  }, [interactive, farmName])
-
-  if (failed) {
-    return (
-      <div className={`relative overflow-hidden ${className}`} aria-hidden="true"
-        style={{ background: 'linear-gradient(180deg,#eaf6ff 0%,#d8ecd2 42%,#a8d88a 74%,#6db35a 100%)' }}>
-        <div className="absolute left-[12%] top-[16%] h-16 w-16 rounded-full bg-honey-300 shadow-[0_0_60px_24px_rgba(194,65,12,.55)]" />
-        <div className="absolute bottom-[30%] left-[8%] h-10 w-40 rounded-full bg-white/80" />
-        <div className="absolute bottom-[38%] right-[10%] h-8 w-32 rounded-full bg-white/70" />
-      </div>
-    )
+function textTexture(text: string, bg: string, fg: string, w = 512, h = 160) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h
+  const ctx = c.getContext('2d')!
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h)
+  ctx.strokeStyle = fg; ctx.lineWidth = 10; ctx.strokeRect(14, 14, w - 28, h - 28)
+  ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+  ctx.font = `700 ${text.length > 14 ? 52 : 68}px "Hind Siliguri", sans-serif`
+  ctx.fillText(text, w / 2, h / 2 + 4)
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace
+  return tex
+}
+const mat = (color: number, rough = 0.9) => new THREE.MeshStandardMaterial({ color, roughness: rough })
+function box(w: number, h: number, d: number, color: number, x = 0, y = 0, z = 0) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color))
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true
+  return m
+}
+function cow(bodyColor: number, patchColor: number) {
+  const g = new THREE.Group()
+  const body = box(1.5, 0.85, 0.8, bodyColor, 0, 0.95, 0); g.add(body)
+  g.add(box(0.55, 0.5, 0.55, patchColor, -0.25, 1.05, 0.42))
+  const head = box(0.5, 0.55, 0.5, bodyColor, 1.0, 1.15, 0); g.add(head)
+  g.add(box(0.28, 0.3, 0.42, 0xf2c9b8, 1.32, 0.98, 0))
+  for (const [x, z] of [[-0.55, 0.28], [0.55, 0.28], [-0.55, -0.28], [0.55, -0.28]])
+    g.add(box(0.18, 0.75, 0.18, bodyColor, x, 0.38, z))
+  g.add(box(0.08, 0.7, 0.08, patchColor, -0.82, 0.85, 0))
+  for (const s of [-1, 1]) {
+    const horn = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.3, 6), mat(0xe8dcc8))
+    horn.position.set(0.95, 1.52, 0.3 * s); horn.rotation.x = 0.7 * s; g.add(horn)
   }
-  return (
-    <div
-      ref={mountRef}
-      className={className}
-      role="img"
-      aria-label="3D farm view"
-      style={{ background: 'linear-gradient(180deg,#eaf6ff 0%,#d8ecd2 42%,#a8d88a 74%,#6db35a 100%)' }}
-    />
-  )
+  return g
+}
+function chicken(color: number) {
+  const g = new THREE.Group()
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), mat(color))
+  body.scale.set(1.25, 1, 1); body.position.y = 0.3; body.castShadow = true; g.add(body)
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), mat(color))
+  head.position.set(0.26, 0.52, 0); g.add(head)
+  const comb = box(0.12, 0.1, 0.05, 0xdc2626, 0.26, 0.66, 0); g.add(comb)
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.14, 6), mat(0xf59e0b))
+  beak.rotation.z = -Math.PI / 2; beak.position.set(0.42, 0.5, 0); g.add(beak)
+  const tail = box(0.22, 0.26, 0.06, color, -0.3, 0.48, 0); tail.rotation.z = 0.6; g.add(tail)
+  return g
+}
+function goat() {
+  const g = new THREE.Group()
+  g.add(box(0.85, 0.55, 0.45, 0xf5f0e6, 0, 0.72, 0))
+  g.add(box(0.32, 0.4, 0.32, 0xf5f0e6, 0.58, 0.95, 0))
+  g.add(box(0.2, 0.22, 0.26, 0xe7d8c4, 0.8, 0.82, 0))
+  for (const [x, z] of [[-0.3, 0.16], [0.3, 0.16], [-0.3, -0.16], [0.3, -0.16]])
+    g.add(box(0.1, 0.55, 0.1, 0xe7d8c4, x, 0.28, z))
+  for (const s of [-1, 1]) {
+    const horn = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.28, 6), mat(0xcbb99b))
+    horn.position.set(0.52, 1.25, 0.14 * s); horn.rotation.z = 0.5; g.add(horn)
+  }
+  return g
+}
+function tree(scale = 1) {
+  const g = new THREE.Group()
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 1.1, 7), mat(0x7c4a2d))
+  trunk.position.y = 0.55; trunk.castShadow = true; g.add(trunk)
+  const greens = [0x2f9e44, 0x37b24d, 0x40c057]
+  ;[[0, 1.7, 0, 0.85], [0.45, 1.35, 0.15, 0.55], [-0.45, 1.4, -0.1, 0.6]].forEach(([x, y, z, r], i) => {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), mat(greens[i % 3]))
+    s.position.set(x, y, z); s.castShadow = true; g.add(s)
+  })
+  g.scale.setScalar(scale)
+  return g
+}
+
+export default function Farm3D({ farmName }: { farmName: string }) {
+  const hostRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const host = hostRef.current; if (!host) return
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio))
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    host.appendChild(renderer.domElement)
+    const scene = new THREE.Scene()
+    scene.fog = new THREE.Fog(0xcfe8d8, 26, 46)
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100)
+    camera.position.set(0, 7.5, 17.5); camera.lookAt(0, 1.2, 0)
+
+    scene.add(new THREE.HemisphereLight(0xfff6e5, 0x5da864, 1.05))
+    const sun = new THREE.DirectionalLight(0xffe3b3, 2.1)
+    sun.position.set(9, 14, 7); sun.castShadow = true
+    sun.shadow.mapSize.set(2048, 2048)
+    sun.shadow.camera.left = -14; sun.shadow.camera.right = 14
+    sun.shadow.camera.top = 14; sun.shadow.camera.bottom = -14
+    scene.add(sun)
+
+    // Ground + field patches + path + pond
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(15, 48), mat(0x57b368, 1))
+    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground)
+    const patch = (w: number, d: number, color: number, x: number, z: number, rot = 0) => {
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat(color, 1))
+      p.rotation.x = -Math.PI / 2; p.rotation.z = rot; p.position.set(x, 0.02, z); p.receiveShadow = true; scene.add(p)
+    }
+    patch(7, 4.5, 0x74c69d, -6.5, 3.5, 0.2); patch(6, 4, 0x95d5a2, 6.8, 4, -0.15)
+    patch(5, 3.4, 0xd9c07a, 6.5, -4.5, 0.1); patch(2.2, 11, 0xe8dcc0, 0, 2.5)
+    const pond = new THREE.Mesh(new THREE.CircleGeometry(2.1, 32),
+      new THREE.MeshStandardMaterial({ color: 0x38b6c9, roughness: 0.15, metalness: 0.1 }))
+    pond.rotation.x = -Math.PI / 2; pond.position.set(-6.8, 0.04, -3.4); pond.scale.set(1.25, 0.8, 1); scene.add(pond)
+
+    // Barn with farm name
+    const barn = new THREE.Group(); barn.position.set(-3.6, 0, -3.2); barn.rotation.y = 0.32
+    barn.add(box(4.6, 2.7, 3.4, 0xb3401f, 0, 1.35, 0))
+    const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 3.1, 2.0, 4, 1), mat(0x7c2d12))
+    roof.rotation.y = Math.PI / 4; roof.scale.set(1, 1, 0.78); roof.position.y = 3.65; roof.castShadow = true; barn.add(roof)
+    barn.add(box(1.5, 1.9, 0.12, 0xfff7ed, 0, 0.95, 1.72))
+    barn.add(box(1.3, 1.7, 0.14, 0x9a3412, 0, 0.9, 1.74))
+    const barnSign = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.85),
+      new THREE.MeshStandardMaterial({ map: textTexture(farmName, '#FFF7ED', '#9A3412'), roughness: 0.7 }))
+    barnSign.position.set(0, 2.45, 1.73); barn.add(barnSign)
+    for (const x of [-1.6, 1.6]) barn.add(box(0.7, 0.7, 0.1, 0xfde68a, x, 1.5, 1.72))
+    scene.add(barn)
+
+    // Silo
+    const silo = new THREE.Group(); silo.position.set(1.8, 0, -4.6)
+    const siloBody = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 4.6, 20), mat(0xd6d3d1, 0.45))
+    siloBody.position.y = 2.3; siloBody.castShadow = true; silo.add(siloBody)
+    const siloTop = new THREE.Mesh(new THREE.ConeGeometry(1.05, 0.9, 20), mat(0xc2410c, 0.6))
+    siloTop.position.y = 5.05; siloTop.castShadow = true; silo.add(siloTop)
+    scene.add(silo)
+
+    // Small fixed signboard at path entrance
+    const sign = new THREE.Group(); sign.position.set(2.6, 0, 5.6); sign.rotation.y = -0.18
+    for (const x of [-0.85, 0.85]) sign.add(box(0.12, 1.15, 0.12, 0x7c4a2d, x, 0.57, 0))
+    const board = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.72, 0.09),
+      [mat(0x7c4a2d), mat(0x7c4a2d), mat(0x7c4a2d), mat(0x7c4a2d),
+       new THREE.MeshStandardMaterial({ map: textTexture(farmName, '#1C1917', '#FDBA74', 640, 200), roughness: 0.7 }),
+       mat(0x7c4a2d)])
+    board.position.y = 1.35; board.castShadow = true; sign.add(board)
+    scene.add(sign)
+
+    // Fence
+    const fence = new THREE.Group()
+    for (let i = 0; i <= 10; i++) {
+      fence.add(box(0.12, 0.85, 0.12, 0xa9744f, -6 + i * 1.2, 0.42, 0))
+    }
+    fence.add(box(12.2, 0.1, 0.06, 0xbf8a5e, 0, 0.68, 0)); fence.add(box(12.2, 0.1, 0.06, 0xbf8a5e, 0, 0.35, 0))
+    fence.position.set(0, 0, 7.6); scene.add(fence)
+
+    // Animals
+    const animals: { g: THREE.Group; baseY: number; speed: number; phase: number; wander: number; cx: number; cz: number }[] = []
+    const addAnimal = (g: THREE.Group, x: number, z: number, rot: number, speed: number, wander: number) => {
+      g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g)
+      animals.push({ g, baseY: 0, speed, phase: Math.random() * 6.28, wander, cx: x, cz: z })
+    }
+    addAnimal(cow(0xffffff, 0x44403c), 4.6, 0.6, -0.6, 0.5, 0.7)
+    addAnimal(cow(0xb07a4a, 0x8a5a33), 6.4, -1.6, 2.4, 0.42, 0.6)
+    addAnimal(cow(0xf5f0e6, 0xc2410c), -1.2, 2.2, 0.9, 0.38, 0.5)
+    addAnimal(goat(), -4.4, 1.8, 0.7, 0.9, 0.9)
+    addAnimal(goat(), -3.2, 3.1, -1.9, 1.0, 0.8)
+    const chickenColors = [0xffffff, 0xf59e0b, 0xb45309, 0xfde68a, 0xffffff, 0x92400e]
+    chickenColors.forEach((c, i) => addAnimal(chicken(c), 2.8 + (i % 3) * 1.1, 3.4 + Math.floor(i / 3) * 1.2, i * 1.1, 1.6, 1.1))
+    addAnimal(chicken(0xffffff), -5.6, -1.4, 2.2, 1.4, 0.7) // duck-like by pond
+
+    // Trees + bushes + hay
+    ;[[-8.5, 0.5, 1.25], [8.6, -0.5, 1.35], [8.2, 3.2, 1], [-8.8, -5.5, 1.15], [4.5, -6.8, 1.2], [-1.5, -7.2, 1.05], [10, 5.5, 0.9], [-10, 5, 0.95]]
+      .forEach(([x, z, s]) => { const tr = tree(s); tr.position.set(x, 0, z); scene.add(tr) })
+    for (let i = 0; i < 14; i++) {
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.32 + Math.random() * 0.25, 9, 7), mat(i % 2 ? 0x40916c : 0x52b788))
+      const ang = Math.random() * 6.28, rad = 8.5 + Math.random() * 4.5
+      b.position.set(Math.cos(ang) * rad, 0.3, Math.sin(ang) * rad * 0.72); b.castShadow = true; scene.add(b)
+    }
+    for (const [x, z] of [[5.6, -4.2], [6.7, -3.4]]) {
+      const hay = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.9, 14), mat(0xe3b505, 1))
+      hay.rotation.z = Math.PI / 2; hay.position.set(x, 0.55, z); hay.castShadow = true; scene.add(hay)
+    }
+    // Clouds + sun disc
+    const clouds: THREE.Group[] = []
+    for (let i = 0; i < 4; i++) {
+      const cl = new THREE.Group()
+      ;[[0, 0, 0, 0.9], [0.9, -0.12, 0, 0.65], [-0.9, -0.1, 0, 0.7]].forEach(([x, y, z, r]) => {
+        const s = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, transparent: true, opacity: 0.92 }))
+        s.position.set(x, y, z); s.scale.y = 0.55; cl.add(s)
+      })
+      cl.position.set(-11 + i * 6.5, 7.6 + (i % 2), -8 - i)
+      scene.add(cl); clouds.push(cl)
+    }
+    const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(1.15, 32),
+      new THREE.MeshBasicMaterial({ color: 0xffd166 }))
+    sunDisc.position.set(10.5, 8.6, -13); scene.add(sunDisc)
+
+    let targetX = 0, targetY = 0
+    const onPointer = (e: PointerEvent) => {
+      const r = host.getBoundingClientRect()
+      targetX = ((e.clientX - r.left) / r.width - 0.5) * 2
+      targetY = ((e.clientY - r.top) / r.height - 0.5) * 2
+    }
+    host.addEventListener('pointermove', onPointer)
+
+    const resize = () => {
+      const w = host.clientWidth || 600, h = host.clientHeight || 340
+      renderer.setSize(w, h); camera.aspect = w / h
+      camera.position.z = w < 520 ? 21 : 17.5
+      camera.updateProjectionMatrix()
+    }
+    resize()
+    const ro = new ResizeObserver(resize); ro.observe(host)
+
+    let raf = 0; const clock = new THREE.Clock(); let visible = true
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting }, { threshold: 0.02 })
+    io.observe(host)
+    const animate = () => {
+      raf = requestAnimationFrame(animate)
+      if (!visible) return
+      const t = clock.getElapsedTime()
+      if (!reduced) {
+        for (const a of animals) {
+          a.g.position.y = Math.abs(Math.sin(t * a.speed * 2 + a.phase)) * 0.06
+          a.g.position.x = a.cx + Math.sin(t * a.speed * 0.35 + a.phase) * a.wander
+          a.g.position.z = a.cz + Math.cos(t * a.speed * 0.28 + a.phase) * a.wander * 0.6
+          a.g.rotation.y += Math.sin(t * 0.4 + a.phase) * 0.0016
+        }
+        clouds.forEach((cl, i) => { cl.position.x += 0.004 + i * 0.0012; if (cl.position.x > 15) cl.position.x = -15 })
+        pond.scale.set(1.25 + Math.sin(t * 1.4) * 0.015, 0.8 + Math.cos(t * 1.4) * 0.01, 1)
+      }
+      camera.position.x += (targetX * 1.6 - camera.position.x) * 0.04
+      camera.position.y += (7.5 - targetY * 0.9 - camera.position.y) * 0.04
+      camera.lookAt(0, 1.2, 0)
+      renderer.render(scene, camera)
+    }
+    animate()
+    return () => {
+      cancelAnimationFrame(raf); ro.disconnect(); io.disconnect()
+      host.removeEventListener('pointermove', onPointer)
+      scene.traverse((o) => {
+        const mesh = o as THREE.Mesh
+        mesh.geometry?.dispose()
+        const m = mesh.material as THREE.Material | THREE.Material[] | undefined
+        if (Array.isArray(m)) m.forEach((x) => x.dispose()); else m?.dispose()
+      })
+      renderer.dispose(); host.removeChild(renderer.domElement)
+    }
+  }, [farmName])
+  return <div ref={hostRef} className="absolute inset-0" role="img" aria-label={farmName} />
 }
